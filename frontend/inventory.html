@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Inventory — Rice Mill ERP</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css"/>
+<link rel="stylesheet" href="theme.css"/>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">🌾</div>
+    <div><div class="brand-name">Rice Mill ERP</div><div class="brand-sub">Management System</div></div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a class="nav-link-item" href="index.html"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a class="nav-link-item active" href="inventory.html"><i class="bi bi-boxes"></i> Inventory</a>
+    <a class="nav-link-item" href="palay_buying.html"><i class="bi bi-basket3-fill"></i> Palay Buying</a>
+    <a class="nav-link-item" href="milling.html"><i class="bi bi-gear-wide-connected"></i> Milling</a>
+    <div class="nav-section-label mt-2">Commerce</div>
+    <a class="nav-link-item" href="sales.html"><i class="bi bi-cart-fill"></i> Sales</a>
+    <div class="nav-section-label mt-2">Master Data</div>
+    <a class="nav-link-item" href="item_master.html"><i class="bi bi-card-list"></i> Item Master</a>
+    <a class="nav-link-item" href="item_categories.html"><i class="bi bi-tag-fill"></i> Item Categories</a>
+    <a class="nav-link-item" href="palay_varieties.html"><i class="bi bi-flower1"></i> Palay Varieties</a>
+    <a class="nav-link-item" href="sack_brands.html"><i class="bi bi-bag-fill"></i> Sack Brands</a>
+    <a class="nav-link-item" href="business_partners.html"><i class="bi bi-people-fill"></i> Business Partners</a>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-avatar">A</div>
+    <div><div class="user-name">Administrator</div><div class="user-role">Admin</div></div>
+  </div>
+</nav>
+
+<div class="main-wrapper">
+  <div class="top-header">
+    <div class="page-title">Inventory <span class="text-muted">/ Items</span></div>
+    <button class="btn btn-outline-secondary btn-sm" onclick="openModal('movement')"><i class="bi bi-clock-history me-1"></i>Stock Movement</button>
+    <button class="btn btn-outline-secondary btn-sm" onclick="openModal('adjust')"><i class="bi bi-sliders me-1"></i>Adjust Stock</button>
+    <button class="btn btn-success btn-sm" onclick="openModal('add')"><i class="bi bi-plus-lg me-1"></i>Add Item</button>
+  </div>
+
+  <div class="main-content">
+
+    <!-- EXPIRY BANNER -->
+    <div class="alert alert-warning d-flex align-items-center gap-2 py-2" id="expiry-banner" style="display:none!important">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span id="expiry-text"></span>
+      <button class="btn-close ms-auto btn-sm" onclick="document.getElementById('expiry-banner').style.display='none'"></button>
+    </div>
+
+    <!-- STATS -->
+    <div class="row g-3">
+      <div class="col-3"><div class="stat-card accent-green"><div class="stat-label">Total Items</div><div class="stat-value" id="stat-total">—</div><div class="stat-sub">Across all warehouses</div></div></div>
+      <div class="col-3"><div class="stat-card accent-blue"><div class="stat-label">In Stock</div><div class="stat-value text-success" id="stat-instock">—</div><div class="stat-sub">Above minimum level</div></div></div>
+      <div class="col-3"><div class="stat-card accent-orange"><div class="stat-label">Low Stock</div><div class="stat-value text-warning" id="stat-low">—</div><div class="stat-sub">Below reorder point</div></div></div>
+      <div class="col-3"><div class="stat-card accent-red"><div class="stat-label">Out of Stock</div><div class="stat-value text-danger" id="stat-out">—</div><div class="stat-sub">Needs immediate action</div></div></div>
+    </div>
+
+    <!-- FILTER BAR -->
+
+    <!-- UOM CONVERTER STRIP -->
+    <div class="d-flex align-items-center gap-3 p-3 rounded-3"
+         style="background:linear-gradient(135deg,#f0fdf4,#e8f5e9);border:1.5px solid #a9dfbf">
+      <div class="fw-700" style="font-size:13px;white-space:nowrap">
+        <i class="bi bi-arrow-left-right me-2 text-success"></i>Unit Converter
+      </div>
+      <input type="number" class="form-control form-control-sm font-mono text-center fw-700"
+             style="width:90px;font-size:15px" id="inv-conv-qty" value="100" oninput="runInvConverter()"/>
+      <select class="form-select form-select-sm" style="width:110px" id="inv-conv-unit" onchange="runInvConverter()">
+        <option value="sack">Sacks</option>
+        <option value="kg">Kilograms</option>
+        <option value="mt">Metric Tons</option>
+      </select>
+      <span class="text-muted font-mono" style="font-size:11px">@ kg/sack:</span>
+      <input type="number" class="form-control form-control-sm font-mono text-center"
+             style="width:70px" id="inv-conv-kps" value="50" oninput="runInvConverter()"/>
+      <div class="d-flex gap-2 ms-2 flex-wrap">
+        <div class="px-3 py-1 rounded-2 text-center" style="background:#fff;border:1px solid #a9dfbf;min-width:80px">
+          <div class="fw-800 font-mono text-success" id="inv-r-sacks">100</div>
+          <div style="font-size:9px;color:#adb5bd;font-family:var(--font-mono)">SACKS</div>
+        </div>
+        <div class="d-flex align-items-center text-muted">=</div>
+        <div class="px-3 py-1 rounded-2 text-center" style="background:#fff;border:1px solid #a9dfbf;min-width:90px">
+          <div class="fw-800 font-mono text-success" id="inv-r-kg">5,000</div>
+          <div style="font-size:9px;color:#adb5bd;font-family:var(--font-mono)">KILOGRAMS</div>
+        </div>
+        <div class="d-flex align-items-center text-muted">=</div>
+        <div class="px-3 py-1 rounded-2 text-center" style="background:#fff;border:1px solid #a9dfbf;min-width:80px">
+          <div class="fw-800 font-mono text-success" id="inv-r-mt">5</div>
+          <div style="font-size:9px;color:#adb5bd;font-family:var(--font-mono)">METRIC TONS</div>
+        </div>
+      </div>
+      <a href="sack_brands.html" class="btn btn-sm btn-outline-success ms-auto" style="white-space:nowrap">
+        <i class="bi bi-bag-fill me-1"></i>Sack Brands
+      </a>
+    </div>
+
+    <div class="filter-bar">
+      <div class="erp-tabs">
+        <button class="erp-tab active" onclick="setTab(this,'all')">All Items</button>
+        <button class="erp-tab" onclick="setTab(this,'raw')">Raw Materials</button>
+        <button class="erp-tab" onclick="setTab(this,'finish')">Finished Goods</button>
+        <button class="erp-tab" onclick="setTab(this,'by')">By-products</button>
+        <button class="erp-tab" onclick="setTab(this,'pack')">Packaging</button>
+        <button class="erp-tab" onclick="setTab(this,'spare')">Spare Parts</button>
+      </div>
+      <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input class="form-control form-control-sm" type="text" placeholder="Search items..." oninput="filterTable(this.value)"/>
+      </div>
+      <select class="form-select form-select-sm" style="width:160px" id="warehouse-filter" onchange="filterByWarehouse(this.value)">
+        <option value="">All Warehouses</option>
+      </select>
+    </div>
+
+    <!-- TABLE -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <span class="erp-card-title"><i class="bi bi-box-seam me-2 text-primary"></i>Item List</span>
+        <span class="badge bg-secondary" id="item-count">— items</span>
+      </div>
+      <div class="erp-card-body">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th>Code</th><th>Item Name</th><th>Category</th><th>Warehouse</th>
+              <th class="text-end">Stock Qty</th><th class="text-end">Min Level</th>
+              <th class="text-end">Cost</th><th class="text-end">Sell Price</th>
+              <th>Best Before</th><th>Status</th><th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            <tr><td colspan="11"><div class="empty-state"><i class="bi bi-hourglass-split d-block"></i><h6>Loading inventory...</h6></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL: ADD/EDIT ITEM -->
+<div class="modal fade" id="modal-add" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modal-title">Add New Item</h5>
+        <button type="button" class="btn-close" onclick="closeModal('modal-add')"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-12"><div class="form-section-label">Basic Information</div></div>
+          <div class="col-6">
+            <label class="form-label">Item Code <span class="req">*</span></label>
+            <input class="form-control" type="text" id="f-code" placeholder="e.g. RIC-PREM"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Category <span class="req">*</span></label>
+            <select class="form-select" id="f-cat" onchange="toggleCategoryFields()">
+              <option value="">— Select —</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Item Name <span class="req">*</span></label>
+            <input class="form-control" type="text" id="f-name" placeholder="e.g. Rice - Premium Grade"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Unit of Measure <span class="req">*</span></label>
+            <select class="form-select" id="f-uom"><option value="">— Select —</option></select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Description</label>
+            <input class="form-control" type="text" id="f-desc" placeholder="Optional"/>
+          </div>
+
+          <div class="col-12"><div class="form-section-label mt-2">Pricing</div></div>
+          <div class="col-6">
+            <label class="form-label">Cost Price (₱)</label>
+            <input class="form-control" type="number" step="0.01" placeholder="0.00" id="f-cost"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Selling Price (₱)</label>
+            <input class="form-control" type="number" step="0.01" placeholder="0.00" id="f-sell"/>
+          </div>
+
+          <div class="col-12"><div class="form-section-label mt-2">Stock Control</div></div>
+          <div class="col-4">
+            <label class="form-label">Min Stock Level</label>
+            <input class="form-control" type="number" step="0.01" placeholder="0" id="f-min"/>
+          </div>
+          <div class="col-4">
+            <label class="form-label">Max Stock Level</label>
+            <input class="form-control" type="number" step="0.01" placeholder="0" id="f-max"/>
+          </div>
+          <div class="col-4">
+            <label class="form-label">Reorder Point</label>
+            <input class="form-control" type="number" step="0.01" placeholder="0" id="f-reorder"/>
+          </div>
+
+          <div class="col-12" id="new-item-fields">
+            <div class="form-section-label mt-2">Opening Stock</div>
+          </div>
+          <div class="col-4" id="fg-wh">
+            <label class="form-label">Warehouse <span class="req">*</span></label>
+            <select class="form-select" id="f-warehouse"><option value="">— Select —</option></select>
+          </div>
+          <div class="col-4" id="fg-qty">
+            <label class="form-label">Initial Quantity</label>
+            <input class="form-control" type="number" step="0.01" placeholder="0" id="f-initqty"/>
+          </div>
+          <div class="col-4" id="fg-acq">
+            <label class="form-label">Acquisition Date</label>
+            <input class="form-control" type="date" id="f-acqdate"/>
+          </div>
+          <div class="col-4" id="fg-bb">
+            <label class="form-label">Best Before Date</label>
+            <input class="form-control" type="date" id="f-bestbefore"/>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" onclick="closeModal('modal-add')">Cancel</button>
+        <button class="btn btn-success" id="save-btn" onclick="saveItem()"><i class="bi bi-check-lg me-1"></i>Save Item</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: STOCK MOVEMENT -->
+<div class="modal fade" id="modal-movement" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-clock-history me-2"></i>Stock Movement History</h5>
+        <button type="button" class="btn-close" onclick="closeModal('modal-movement')"></button>
+      </div>
+      <div class="modal-body p-0">
+        <table class="erp-table">
+          <thead>
+            <tr><th>Date</th><th>Item</th><th>Type</th><th class="text-end">Qty</th><th>Reference</th><th>By</th></tr>
+          </thead>
+          <tbody id="movement-body">
+            <tr><td colspan="6" class="text-center py-4 text-muted">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" onclick="closeModal('modal-movement')">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ADJUST STOCK -->
+<div class="modal fade" id="modal-adjust" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-sliders me-2"></i>Manual Stock Adjustment</h5>
+        <button type="button" class="btn-close" onclick="closeModal('modal-adjust')"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Item <span class="req">*</span></label>
+            <select class="form-select" id="adj-item"><option value="">— Select Item —</option></select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Warehouse <span class="req">*</span></label>
+            <select class="form-select" id="adj-warehouse"><option value="">— Select —</option></select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Type <span class="req">*</span></label>
+            <select class="form-select" id="adj-type">
+              <option value="IN">IN — Add Stock</option>
+              <option value="OUT">OUT — Remove Stock</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Quantity <span class="req">*</span></label>
+            <input class="form-control" type="number" step="0.01" placeholder="0" id="adj-qty"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Reason <span class="req">*</span></label>
+            <select class="form-select" id="adj-reason">
+              <option value="">— Select —</option>
+              <option value="Physical Count">Physical Count</option>
+              <option value="Damaged Goods">Damaged Goods</option>
+              <option value="Spoilage">Spoilage</option>
+              <option value="Return">Return</option>
+              <option value="Opening Balance">Opening Balance</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Notes</label>
+            <input class="form-control" type="text" placeholder="Optional notes" id="adj-notes"/>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" onclick="closeModal('modal-adjust')">Cancel</button>
+        <button class="btn btn-success" id="adj-save-btn" onclick="saveAdjustment()"><i class="bi bi-check-lg me-1"></i>Save Adjustment</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js">
+function runInvConverter() {
+  const qty  = parseFloat(document.getElementById('inv-conv-qty').value)  || 0;
+  const unit = document.getElementById('inv-conv-unit').value;
+  const kps  = parseFloat(document.getElementById('inv-conv-kps').value)  || 50;
+  let kg;
+  if      (unit === 'sack') kg = qty * kps;
+  else if (unit === 'kg')   kg = qty;
+  else                      kg = qty * 1000;
+  const sacks = kg / kps;
+  const mt    = kg / 1000;
+  const fN = (n, d=0) => n.toLocaleString('en-PH',{minimumFractionDigits:d,maximumFractionDigits:d>0?d:2});
+  document.getElementById('inv-r-sacks').textContent = fN(sacks, sacks%1 ? 2 : 0);
+  document.getElementById('inv-r-kg').textContent    = fN(kg,    kg%1    ? 2 : 0);
+  document.getElementById('inv-r-mt').textContent    = fN(mt, 4);
+}
+runInvConverter();
+
+</script>
+<script>
+const API='http://localhost:8000/api';
+let allItems=[],categories=[],uomList=[],warehouseList=[],currentFilter='all',searchQuery='',warehouseFilter='',editingItemId=null,searchTimer=null;
+
+function getCatBadge(n=''){
+  n=n.toLowerCase();
+  if(n.includes('raw'))      return ['cat-raw','bg-primary-subtle'];
+  if(n.includes('finish'))   return ['cat-fin','bg-success-subtle'];
+  if(n.includes('by'))       return ['cat-by','bg-warning-subtle'];
+  if(n.includes('pack'))     return ['cat-pkg','bg-purple-subtle'];
+  return ['cat-spr','bg-secondary-subtle'];
+}
+
+async function apiFetch(path,opts={}){
+  try{
+    const r=await fetch(API+path,{headers:{'Content-Type':'application/json'},...opts});
+    if(!r.ok){const e=await r.json().catch(()=>({detail:r.statusText}));throw new Error(e.detail||'Error');}
+    return r.json();
+  }catch(e){
+    showToast(e.message.includes('fetch')?'Cannot connect to backend':e.message,'error');
+    throw e;
+  }
+}
+
+function showToast(msg,type='success'){
+  const t=document.createElement('div');
+  t.style.cssText=`position:fixed;bottom:24px;right:24px;z-index:9999;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.1);animation:fadeUp .3s ease;display:flex;align-items:center;gap:8px;background:${type==='error'?'#fef2f2':'#f0fdf4'};color:${type==='error'?'#dc2626':'#15803d'};border:1px solid ${type==='error'?'#fecaca':'#bbf7d0'}`;
+  t.innerHTML=`<i class="bi ${type==='error'?'bi-x-circle-fill':'bi-check-circle-fill'}"></i>${msg}`;
+  document.body.appendChild(t);setTimeout(()=>t.remove(),4000);
+}
+
+function fmt2(n){return(n||0).toFixed(2);}
+
+async function loadDropdowns(){
+  try{
+    const [cats,uoms,warehouses]=await Promise.all([apiFetch('/categories/'),apiFetch('/uom/'),apiFetch('/warehouses/')]);
+    categories=cats;uomList=uoms;warehouseList=warehouses;
+    const ids=['f-cat','f-uom','f-warehouse','warehouse-filter','adj-warehouse'];
+    document.getElementById('f-cat').innerHTML='<option value="">— Select —</option>'+cats.map(c=>`<option value="${c.id}" data-name="${c.name}">${c.name}</option>`).join('');
+    document.getElementById('f-uom').innerHTML='<option value="">— Select —</option>'+uoms.map(u=>`<option value="${u.id}">${u.name} (${u.abbreviation})</option>`).join('');
+    const wHtml='<option value="">— Select —</option>'+warehouses.map(w=>`<option value="${w.id}">${w.name}</option>`).join('');
+    document.getElementById('f-warehouse').innerHTML=wHtml;
+    document.getElementById('adj-warehouse').innerHTML=wHtml;
+    document.getElementById('warehouse-filter').innerHTML='<option value="">All Warehouses</option>'+warehouses.map(w=>`<option value="${w.id}">${w.name}</option>`).join('');
+  }catch(e){}
+}
+
+async function loadStats(){
+  try{
+    const s=await apiFetch('/items/stats/summary');
+    document.getElementById('stat-total').textContent=s.total_items??0;
+    document.getElementById('stat-instock').textContent=s.in_stock??0;
+    document.getElementById('stat-low').textContent=s.low_stock??0;
+    document.getElementById('stat-out').textContent=s.out_of_stock??0;
+    const banner=document.getElementById('expiry-banner');
+    if((s.expiring_soon??0)>0||(s.low_stock??0)>0){
+      const parts=[];
+      if(s.expiring_soon>0)parts.push(`<strong>${s.expiring_soon}</strong> item(s) expiring within 30 days`);
+      if(s.low_stock>0)parts.push(`<strong>${s.low_stock}</strong> item(s) below minimum stock`);
+      document.getElementById('expiry-text').innerHTML='⚠ '+parts.join(' · ');
+      banner.style.display='flex';
+    }else banner.style.display='none';
+  }catch(e){}
+}
+
+async function loadItems(){
+  document.getElementById('table-body').innerHTML='<tr><td colspan="11"><div class="empty-state"><i class="bi bi-hourglass-split d-block" style="animation:spin 1s linear infinite"></i><h6 class="mt-2">Loading inventory...</h6></div></td></tr>';
+  const p=new URLSearchParams();
+  if(searchQuery)p.append('search',searchQuery);
+  if(warehouseFilter)p.append('warehouse_id',warehouseFilter);
+  try{
+    const r=await apiFetch('/items/?'+p.toString());
+    allItems=r.data||[];renderTable();
+  }catch(e){
+    document.getElementById('table-body').innerHTML='<tr><td colspan="11"><div class="empty-state"><i class="bi bi-wifi-off d-block text-danger"></i><h6>Could not load inventory</h6><small>Make sure backend is running on port 8000</small></div></td></tr>';
+  }
+}
+
+async function loadMovements(){
+  const body=document.getElementById('movement-body');
+  body.innerHTML='<tr><td colspan="6" class="text-center py-3 text-muted">Loading...</td></tr>';
+  try{
+    const r=await apiFetch('/stock-movements/?limit=30');
+    const mvs=r.data||[];
+    if(!mvs.length){body.innerHTML='<tr><td colspan="6" class="text-center py-4 text-muted">No movements recorded yet</td></tr>';return;}
+    body.innerHTML=mvs.map(m=>{
+      const isIn=m.movement_type==='IN';
+      const date=new Date(m.created_at).toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'});
+      return`<tr>
+        <td class="font-mono text-muted" style="font-size:11px">${date}</td>
+        <td><div class="fw-600">${m.item_name||'—'}</div><div class="font-mono text-muted" style="font-size:10px">${m.item_code||''}</div></td>
+        <td><span class="erp-badge ${isIn?'bg-success-subtle':'bg-danger-subtle'}">${m.movement_type} · ${m.reference_type||'Manual'}</span></td>
+        <td class="text-end font-mono fw-bold ${isIn?'text-success':'text-danger'}">${isIn?'+':''}${m.quantity} ${m.uom_abbr||''}</td>
+        <td class="font-mono text-muted" style="font-size:11px">${m.reference_id?'#'+m.reference_id:m.adjustment_reason||'—'}</td>
+        <td class="text-muted" style="font-size:12px">${m.created_by_name||'System'}</td>
+      </tr>`;
+    }).join('');
+  }catch(e){body.innerHTML='<tr><td colspan="6" class="text-center text-danger py-3">Failed to load</td></tr>';}
+}
+
+function formatDate(d){
+  if(!d)return'<span class="text-muted">—</span>';
+  const dt=new Date(d),now=new Date(),diff=(dt-now)/(864e5);
+  const s=dt.toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'});
+  if(diff<0)return`<span class="text-danger fw-bold">${s} ⚠</span>`;
+  if(diff<30)return`<span class="text-warning fw-bold">${s} !</span>`;
+  return`<span class="text-muted">${s}</span>`;
+}
+
+function renderTable(){
+  const body=document.getElementById('table-body');
+  let filtered=allItems;
+  if(currentFilter!=='all'){
+    filtered=allItems.filter(i=>{
+      const n=(i.category_name||'').toLowerCase();
+      if(currentFilter==='raw')    return n.includes('raw');
+      if(currentFilter==='finish') return n.includes('finish');
+      if(currentFilter==='by')     return n.includes('by');
+      if(currentFilter==='pack')   return n.includes('pack');
+      if(currentFilter==='spare')  return n.includes('spare');
+      return true;
+    });
+  }
+  document.getElementById('item-count').textContent=filtered.length+' item'+(filtered.length!==1?'s':'');
+  if(!filtered.length){
+    body.innerHTML='<tr><td colspan="11"><div class="empty-state"><i class="bi bi-box-seam d-block"></i><h6>No items found</h6><small>Try adjusting your search or filter</small></div></td></tr>';
+    return;
+  }
+  body.innerHTML=filtered.map(item=>{
+    const qty=item.total_qty??0,min=item.min_stock_level??0,max=item.max_stock_level??0;
+    const cost=item.cost_per_unit??0,sell=item.selling_price_per_unit??0;
+    const stockCls=qty===0?'text-danger fw-bold':qty<=min?'text-warning fw-bold':'text-success fw-bold';
+    const barCol=qty===0?'#dc3545':qty<=min?'#ffc107':'#1e8449';
+    const barW=max?Math.min(100,(qty/max)*100)+'%':'50%';
+    const [,badgeCls]=getCatBadge(item.category_name);
+    const isActive=item.is_active===1;
+    const warehouses=(item.stock_per_warehouse||[]).map(s=>s.warehouse_name).join(', ')||'—';
+    return`<tr>
+      <td><span class="code-pill">${item.item_code}</span></td>
+      <td><div class="fw-600">${item.name}</div><div class="text-muted" style="font-size:11px">${item.description||''}</div></td>
+      <td><span class="erp-badge ${badgeCls}">${item.category_name||'—'}</span></td>
+      <td class="text-muted" style="font-size:12px">${warehouses}</td>
+      <td class="text-end">
+        <div class="${stockCls}" style="font-family:var(--font-mono)">${qty.toLocaleString()} <span class="text-muted fw-normal" style="font-size:10px">${item.uom_abbr||''}</span></div>
+        <div class="stock-bar-wrap ms-auto"><div class="stock-bar" style="width:${barW};background:${barCol}"></div></div>
+      </td>
+      <td class="text-end font-mono text-muted">${min.toLocaleString()}</td>
+      <td class="text-end font-mono">₱${fmt2(cost)}</td>
+      <td class="text-end font-mono text-success">${sell>0?'₱'+fmt2(sell):'<span class="text-muted">—</span>'}</td>
+      <td>${formatDate(item.best_before_date)}</td>
+      <td><span class="status-dot ${isActive?'dot-active':'dot-inactive'}"></span><span class="text-muted" style="font-size:11px;font-family:var(--font-mono)">${isActive?'Active':'Inactive'}</span></td>
+      <td>
+        <div class="row-actions">
+          <button class="action-btn btn-view" onclick="viewItem(${item.id})" title="View"><i class="bi bi-eye-fill"></i></button>
+          <button class="action-btn btn-edit" onclick="editItem(${item.id})" title="Edit"><i class="bi bi-pencil-fill"></i></button>
+          <button class="action-btn btn-del" onclick="deleteItem(${item.id},'${item.name.replace(/'/g,"\\\'")}')" title="Deactivate"><i class="bi bi-trash3-fill"></i></button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function viewItem(id){
+  try{
+    const item=await apiFetch('/items/'+id);
+    const qty=(item.stock_per_warehouse||[]).reduce((s,w)=>s+w.quantity,0);
+    alert(`ITEM DETAIL\n\nCode     : ${item.item_code}\nName     : ${item.name}\nCategory : ${item.category_name}\nUOM      : ${item.uom_name}\nTotal Qty: ${qty}\nCost     : ₱${item.cost_per_unit?.toFixed(2)}\nSell     : ₱${item.selling_price_per_unit?.toFixed(2)}\n\nStock per Warehouse:\n`+(item.stock_per_warehouse||[]).map(w=>`  • ${w.warehouse_name}: ${w.quantity}`).join('\n'));
+  }catch(e){}
+}
+
+async function editItem(id){
+  try{
+    const item=await apiFetch('/items/'+id);
+    editingItemId=id;
+    document.getElementById('modal-title').textContent='Edit Item';
+    document.getElementById('f-code').value=item.item_code;
+    document.getElementById('f-code').disabled=true;
+    document.getElementById('f-name').value=item.name;
+    document.getElementById('f-desc').value=item.description||'';
+    document.getElementById('f-cat').value=item.category_id;
+    document.getElementById('f-uom').value=item.uom_id;
+    document.getElementById('f-cost').value=item.cost_per_unit;
+    document.getElementById('f-sell').value=item.selling_price_per_unit;
+    document.getElementById('f-min').value=item.min_stock_level;
+    document.getElementById('f-max').value=item.max_stock_level;
+    document.getElementById('f-reorder').value=item.reorder_point;
+    ['fg-wh','fg-qty','fg-acq','fg-bb','new-item-fields'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+    openModal('add');
+  }catch(e){}
+}
+
+async function deleteItem(id,name){
+  if(!confirm(`Deactivate "${name}"?`))return;
+  try{await apiFetch('/items/'+id,{method:'DELETE'});showToast(`✓ "${name}" deactivated`);await refresh();}catch(e){}
+}
+
+async function saveItem(){
+  const code=document.getElementById('f-code').value.trim();
+  const name=document.getElementById('f-name').value.trim();
+  const catId=document.getElementById('f-cat').value;
+  const uomId=document.getElementById('f-uom').value;
+  const cost=parseFloat(document.getElementById('f-cost').value)||0;
+  const sell=parseFloat(document.getElementById('f-sell').value)||0;
+  const min=parseFloat(document.getElementById('f-min').value)||0;
+  const max=parseFloat(document.getElementById('f-max').value)||0;
+  const reorder=parseFloat(document.getElementById('f-reorder').value)||0;
+  const warehouse=document.getElementById('f-warehouse').value;
+  const initQty=parseFloat(document.getElementById('f-initqty').value)||0;
+  const acqDate=document.getElementById('f-acqdate').value;
+  const bestBefore=document.getElementById('f-bestbefore').value;
+  const desc=document.getElementById('f-desc').value.trim();
+
+  if(!name){showToast('Item name is required','error');return;}
+  if(!catId){showToast('Category is required','error');return;}
+  if(!uomId){showToast('Unit of measure is required','error');return;}
+  if(!editingItemId&&!code){showToast('Item code is required','error');return;}
+  if(!editingItemId&&!warehouse){showToast('Warehouse is required','error');return;}
+
+  const btn=document.getElementById('save-btn');
+  btn.innerHTML='<span class="spinner-border spinner-border-sm me-1"></span>Saving...';btn.disabled=true;
+  try{
+    if(editingItemId){
+      await apiFetch('/items/'+editingItemId,{method:'PUT',body:JSON.stringify({name,description:desc,category_id:parseInt(catId),uom_id:parseInt(uomId),cost_per_unit:cost,selling_price_per_unit:sell,min_stock_level:min,max_stock_level:max,reorder_point:reorder})});
+      showToast(`✓ "${name}" updated`);
+    }else{
+      await apiFetch('/items/',{method:'POST',body:JSON.stringify({item_code:code,name,description:desc,category_id:parseInt(catId),uom_id:parseInt(uomId),cost_per_unit:cost,selling_price_per_unit:sell,min_stock_level:min,max_stock_level:max,reorder_point:reorder,warehouse_id:parseInt(warehouse),initial_qty:initQty,acquisition_date:acqDate||null,best_before_date:bestBefore||null})});
+      showToast(`✓ "${name}" added to inventory`);
+    }
+    closeModal('modal-add');resetForm();await refresh();
+  }catch(e){}finally{btn.innerHTML='<i class="bi bi-check-lg me-1"></i>Save Item';btn.disabled=false;}
+}
+
+function resetForm(){
+  editingItemId=null;
+  document.getElementById('modal-title').textContent='Add New Item';
+  document.getElementById('f-code').disabled=false;
+  ['f-code','f-name','f-desc','f-cost','f-sell','f-min','f-max','f-reorder','f-acqdate','f-bestbefore','f-initqty'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['f-cat','f-uom','f-warehouse'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['fg-wh','fg-qty','fg-acq','fg-bb','new-item-fields'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='';});
+}
+
+async function populateAdjustItems(){
+  document.getElementById('adj-item').innerHTML='<option value="">— Select Item —</option>'+allItems.map(i=>`<option value="${i.id}">${i.item_code} — ${i.name}</option>`).join('');
+}
+
+async function saveAdjustment(){
+  const itemId=document.getElementById('adj-item').value;
+  const wId=document.getElementById('adj-warehouse').value;
+  const type=document.getElementById('adj-type').value;
+  const qty=parseFloat(document.getElementById('adj-qty').value)||0;
+  const reason=document.getElementById('adj-reason').value;
+  const notes=document.getElementById('adj-notes').value;
+  if(!itemId){showToast('Select an item','error');return;}
+  if(!wId){showToast('Select a warehouse','error');return;}
+  if(qty<=0){showToast('Quantity must be > 0','error');return;}
+  if(!reason){showToast('Select a reason','error');return;}
+  const btn=document.getElementById('adj-save-btn');
+  btn.innerHTML='<span class="spinner-border spinner-border-sm me-1"></span>Saving...';btn.disabled=true;
+  try{
+    const r=await apiFetch('/stock-movements/adjust',{method:'POST',body:JSON.stringify({item_id:parseInt(itemId),warehouse_id:parseInt(wId),movement_type:type,quantity:qty,adjustment_reason:reason,notes:notes||null})});
+    showToast(`✓ Stock adjusted. New qty: ${r.qty_after}`);
+    closeModal('modal-adjust');
+    ['adj-item','adj-warehouse','adj-reason','adj-qty','adj-notes'].forEach(id=>document.getElementById(id).value='');
+    await refresh();
+  }catch(e){}finally{btn.innerHTML='<i class="bi bi-check-lg me-1"></i>Save Adjustment';btn.disabled=false;}
+}
+
+function setTab(el,cat){document.querySelectorAll('.erp-tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');currentFilter=cat;renderTable();}
+function filterTable(v){clearTimeout(searchTimer);searchQuery=v;searchTimer=setTimeout(loadItems,350);}
+function filterByWarehouse(v){warehouseFilter=v;loadItems();}
+
+function openModal(id){
+  if(id==='add'&&!editingItemId)resetForm();
+  if(id==='movement')loadMovements();
+  if(id==='adjust')populateAdjustItems();
+  new bootstrap.Modal(document.getElementById('modal-'+id)).show();
+}
+
+function closeModal(id){
+  const el=document.getElementById(id);
+  const m=bootstrap.Modal.getInstance(el)||new bootstrap.Modal(el);
+  m.hide();
+}
+
+function toggleCategoryFields(){}
+async function refresh(){await Promise.all([loadItems(),loadStats()]);}
+(async function(){await loadDropdowns();await refresh();})();
+</script>
+</body>
+</html>

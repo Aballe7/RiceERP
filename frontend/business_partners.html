@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Business Partners — Rice Mill ERP</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css"/>
+<link rel="stylesheet" href="theme.css"/>
+</head>
+<body>
+<nav class="sidebar">
+  <div class="sidebar-brand"><div class="brand-icon">🌾</div><div><div class="brand-name">Rice Mill ERP</div><div class="brand-sub">Management System</div></div></div>
+  <div class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a class="nav-link-item" href="index.html"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a class="nav-link-item" href="inventory.html"><i class="bi bi-boxes"></i> Inventory</a>
+    <a class="nav-link-item" href="inventory_aging.html"><i class="bi bi-clock-history"></i> Inventory Aging</a>
+    <a class="nav-link-item" href="palay_buying.html"><i class="bi bi-basket3-fill"></i> Palay Buying</a>
+    <a class="nav-link-item" href="milling.html"><i class="bi bi-gear-wide-connected"></i> Milling</a>
+    <div class="nav-section-label mt-2">Commerce</div>
+    <a class="nav-link-item" href="sales.html"><i class="bi bi-cart-fill"></i> Sales</a>
+    <div class="nav-section-label mt-2">Master Data</div>
+    <a class="nav-link-item" href="item_master.html"><i class="bi bi-card-list"></i> Item Master</a>
+    <a class="nav-link-item" href="item_categories.html"><i class="bi bi-tag-fill"></i> Item Categories</a>
+    <a class="nav-link-item" href="palay_varieties.html"><i class="bi bi-flower1"></i> Palay Varieties</a>
+    <a class="nav-link-item active" href="business_partners.html"><i class="bi bi-people-fill"></i> Business Partners</a>
+  </div>
+  <div class="sidebar-footer"><div class="user-avatar">A</div><div><div class="user-name">Administrator</div><div class="user-role">Admin</div></div></div>
+</nav>
+
+<div class="main-wrapper">
+  <div class="top-header">
+    <div class="page-title">Business Partners <span class="text-muted">/ Directory</span></div>
+    <button class="btn btn-outline-secondary btn-sm" onclick="exportCSV()"><i class="bi bi-download me-1"></i>Export</button>
+    <button class="btn btn-success btn-sm" onclick="openModal('add')"><i class="bi bi-plus-lg me-1"></i>Add Partner</button>
+  </div>
+  <div class="main-content">
+    <div class="row g-3">
+      <div class="col-3"><div class="stat-card accent-green"><div class="stat-label">All Partners</div><div class="stat-value" id="stat-all">—</div><div class="stat-sub" id="stat-inactive-sub">— inactive</div></div></div>
+      <div class="col-3"><div class="stat-card accent-blue"><div class="stat-label">Suppliers</div><div class="stat-value" id="stat-suppliers">—</div></div></div>
+      <div class="col-3"><div class="stat-card accent-green"><div class="stat-label">Customers</div><div class="stat-value" id="stat-customers">—</div></div></div>
+      <div class="col-3"><div class="stat-card accent-purple"><div class="stat-label">Both</div><div class="stat-value" id="stat-both">—</div></div></div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="erp-tabs">
+        <button class="erp-tab active" onclick="setTab(this,'all')">All</button>
+        <button class="erp-tab" onclick="setTab(this,'Supplier')">Suppliers</button>
+        <button class="erp-tab" onclick="setTab(this,'Customer')">Customers</button>
+        <button class="erp-tab" onclick="setTab(this,'Both')">Both</button>
+      </div>
+      <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input class="form-control form-control-sm" type="text" placeholder="Search name, city..." oninput="filterTable(this.value)"/>
+      </div>
+      <select class="form-select form-select-sm" style="width:130px" id="status-filter" onchange="filterByStatus(this.value)">
+        <option value="">All Status</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+      </select>
+    </div>
+
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <span class="erp-card-title"><i class="bi bi-people-fill me-2 text-success"></i>Partner Directory</span>
+        <span class="badge bg-secondary font-mono" id="partner-count">—</span>
+      </div>
+      <div class="erp-card-body">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th>Code</th><th>Name</th><th>Type</th><th>Contact Person</th>
+              <th>Contact #</th><th>Location</th><th class="text-end">Credit Limit</th>
+              <th>Status</th><th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            <tr><td colspan="9"><div class="empty-state"><i class="bi bi-hourglass-split d-block"></i><h6>Loading...</h6></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: VIEW PARTNER -->
+<div class="modal fade" id="modal-view" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Partner Detail</h5>
+        <button type="button" class="btn-close" onclick="closeModal('modal-view')"></button>
+      </div>
+      <div class="modal-body" id="view-body">Loading...</div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" onclick="closeModal('modal-view')">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ADD/EDIT PARTNER -->
+<div class="modal fade" id="modal-add" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modal-title">Add Business Partner</h5>
+        <button type="button" class="btn-close" onclick="closeModal('modal-add')"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-12"><div class="form-section-label">Partner Information</div></div>
+          <div class="col-8">
+            <label class="form-label">Partner Name <span class="req">*</span></label>
+            <input class="form-control" type="text" id="f-name" placeholder="Full business name"/>
+          </div>
+          <div class="col-4">
+            <label class="form-label">Type <span class="req">*</span></label>
+            <select class="form-select" id="f-type" onchange="toggleCreditField()">
+              <option value="Supplier">Supplier</option>
+              <option value="Customer">Customer</option>
+              <option value="Both">Both</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Contact Person</label>
+            <input class="form-control" type="text" id="f-contact-person"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Contact Number</label>
+            <input class="form-control" type="text" id="f-contact-number" placeholder="09XXXXXXXXX"/>
+          </div>
+
+          <div class="col-12"><div class="form-section-label mt-2">Address</div></div>
+          <div class="col-12">
+            <label class="form-label">Street / Barangay</label>
+            <input class="form-control" type="text" id="f-address"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">City / Municipality</label>
+            <input class="form-control" type="text" id="f-city"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Province</label>
+            <input class="form-control" type="text" id="f-province"/>
+          </div>
+
+          <div class="col-6" id="credit-field">
+            <label class="form-label">Credit Limit (₱)</label>
+            <input class="form-control" type="number" step="0.01" id="f-credit-limit" placeholder="0.00"/>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Notes / Remarks</label>
+            <textarea class="form-control" id="f-notes" rows="2"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" onclick="closeModal('modal-add')">Cancel</button>
+        <button class="btn btn-success" id="save-btn" onclick="savePartner()"><i class="bi bi-check-lg me-1"></i>Save Partner</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>const API = 'http://localhost:8000/api';
+let partners    = [];
+let currentType = '';
+let searchQuery = '';
+let searchTimer = null;
+let editingId   = null;
+
+async function apiFetch(path, opts={}) {
+  try{
+    const res = await fetch(API+path, {headers:{'Content-Type':'application/json'}, ...opts});
+    if(!res.ok){const e=await res.json().catch(()=>({detail:res.statusText}));throw new Error(e.detail||'Error');}
+    return res.json();
+  } catch(e){
+    if(e.message.includes('fetch'))showToast('❌ Cannot connect to backend','error');
+    else showToast('❌ '+e.message,'error');
+    throw e;
+  }
+}
+
+function showToast(msg,type='success'){
+  const t=document.createElement('div');const err=type==='error';
+  t.style.cssText=`position:fixed;bottom:24px;right:24px;z-index:9999;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.1);animation:fadeUp .3s ease;display:flex;align-items:center;gap:8px;background:${err?'#fef2f2':'#f0fdf4'};color:${err?'#dc2626':'#15803d'};border:1px solid ${err?'#fecaca':'#bbf7d0'}`;
+  t.innerHTML=`<i class="bi ${err?'bi-x-circle-fill':'bi-check-circle-fill'}"></i>${msg}`;
+  document.body.appendChild(t);setTimeout(()=>t.remove(),4000);
+}
+
+function fmt(n){return (n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});}
+
+function typeInfo(type){
+  if(type==='Supplier') return {cls:'type-sup', codeCls:'code-sup', label:'Supplier', icon:'📦'};
+  if(type==='Customer') return {cls:'type-cus', codeCls:'code-cus', label:'Customer', icon:'🛒'};
+  return {cls:'type-both', codeCls:'code-both', label:'Both', icon:'🤝'};
+}
+
+// ─── LOAD PARTNERS ───
+async function loadPartners(){
+  document.getElementById('table-body').innerHTML=`<tr><td colspan="9">
+    <div class="empty-state"><div class="empty-icon" style="animation:spin 1s linear infinite;display:inline-block">⟳</div>
+    <div class="empty-text" style="margin-top:8px">Loading partners...</div></div></td></tr>`;
+
+  const p = new URLSearchParams();
+  if(currentType)  p.append('partner_type', currentType);
+  if(searchQuery)  p.append('search', searchQuery);
+  const status = document.getElementById('filter-status').value;
+  if(status!=='')  p.append('is_active', status);
+
+  try{
+    const [result, stats] = await Promise.all([
+      apiFetch('/business-partners/?'+p.toString()),
+      apiFetch('/business-partners/stats/summary'),
+    ]);
+    partners = result.data||[];
+    renderTable(partners);
+    renderStats(stats, result.total);
+  } catch(e){
+    document.getElementById('table-body').innerHTML=`<tr><td colspan="9">
+      <div class="empty-state"><div class="empty-icon">⚠️</div>
+      <div class="empty-text">Could not load partners</div>
+      <div class="empty-sub">Make sure backend is running on port 8000</div></div></td></tr>`;
+  }
+}
+
+function renderStats(s, total){
+  document.getElementById('s-total').textContent    = s.total??'—';
+  document.getElementById('s-inactive').textContent = (s.total_inactive??0)+' inactive';
+  document.getElementById('s-sup').textContent      = s.total_suppliers??'—';
+  document.getElementById('s-cus').textContent      = s.total_customers??'—';
+  document.getElementById('s-both').textContent     = s.total_both??'—';
+  document.getElementById('partner-count').textContent = total+' partner'+(total!==1?'s':'');
+}
+
+function renderTable(data){
+  const body = document.getElementById('table-body');
+  if(!data.length){
+    body.innerHTML=`<tr><td colspan="9"><div class="empty-state">
+      <div class="empty-icon">🤝</div>
+      <div class="empty-text">No partners found</div>
+      <div class="empty-sub">Click "＋ New Partner" to add your first business partner</div>
+    </div></td></tr>`;
+    return;
+  }
+  body.innerHTML = data.map((p,i)=>{
+    const ti       = typeInfo(p.partner_type);
+    const isActive = p.is_active!==0;
+    const location = [p.city,p.province].filter(Boolean).join(', ')||'—';
+    return `<tr style="animation-delay:${i*.02}s;opacity:${isActive?1:.5}">
+      <td><span class="partner-code ${ti.codeCls}">${p.code}</span></td>
+      <td>
+        <div style="font-weight:500">${p.name}</div>
+        ${p.notes?`<div style="font-size:11px;color:#adb5bd;font-style:italic;margin-top:2px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.notes}</div>`:''}
+      </td>
+      <td><span class="type-badge ${ti.cls}">${ti.icon} ${ti.label}</span></td>
+      <td style="font-size:12px;color:#6c757d">${p.contact_person||'—'}</td>
+      <td class="mono" style="font-size:11px">${p.contact_number||'—'}</td>
+      <td style="font-size:12px;color:#6c757d">${location}</td>
+      <td class="right mono" style="color:${p.credit_limit>0?'#1e8449':'#adb5bd'}">
+        ${p.credit_limit>0?'₱'+fmt(p.credit_limit):'—'}
+      </td>
+      <td><span class="status-dot ${isActive?'dot-active':'dot-inactive'}"></span>${isActive?'Active':'Inactive'}</td>
+      <td><div class="row-actions">
+        <button class="action-btn btn-view" title="View Detail" onclick="viewPartner(${p.id})"><i class="bi bi-eye-fill"></i></button>
+        <button class="action-btn btn-edit" title="Edit" onclick="editPartner(${p.id})"><i class="bi bi-pencil-fill"></i></button>
+        <button class="action-btn btn-del"  title="${isActive?'Deactivate':'Reactivate'}" onclick="togglePartner(${p.id},'${p.name.replace(/'/g,"\\'")}',${isActive})">${isActive?'✕':'✓'}</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── VIEW DETAIL ───
+async function viewPartner(id){
+  document.getElementById('view-body').innerHTML='<div style="text-align:center;padding:30px;color:#adb5bd">Loading...</div>';
+  openModal('view');
+  try{
+    const p  = await apiFetch('/business-partners/'+id);
+    const ti = typeInfo(p.partner_type);
+    document.getElementById('view-title').textContent = p.name;
+
+    const location = [p.address, p.city, p.province].filter(Boolean).join(', ')||'—';
+    const isCustomer = p.partner_type==='Customer'||p.partner_type==='Both';
+
+    let html = `
+      <div class="detail-section">Partner Information</div>
+      ${row('Code',           `<span class="partner-code ${ti.codeCls}">${p.code}</span>`)}
+      ${row('Type',           `<span class="type-badge ${ti.cls}">${ti.icon} ${ti.label}</span>`)}
+      ${row('Status',         p.is_active!==0?'<span style="color:#1e8449">● Active</span>':'<span style="color:#adb5bd">● Inactive</span>')}
+      ${row('Contact Person', p.contact_person||'—')}
+      ${row('Contact Number', p.contact_number||'—')}
+
+      <div class="detail-section">Address</div>
+      ${row('Full Address', location)}
+    `;
+
+    if(isCustomer && p.credit_limit>0){
+      const used    = p.current_balance||0;
+      const limit   = p.credit_limit||0;
+      const pct     = limit>0 ? Math.min(100,used/limit*100) : 0;
+      const barCol  = pct>80?'#dc2626':pct>50?'#1e8449':'#1e8449';
+      html += `
+        <div class="detail-section">Credit Information</div>
+        <div class="credit-meter">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <div style="font-family:var(--font-mono);font-size:10px;color:#adb5bd">Credit Used</div>
+            <div style="font-family:var(--font-mono);font-size:10px;color:#6c757d">₱${fmt(used)} / ₱${fmt(limit)}</div>
+          </div>
+          <div class="credit-bar-wrap"><div class="credit-bar" style="width:${pct}%;background:${barCol}"></div></div>
+          <div style="display:flex;justify-content:space-between">
+            <div style="font-family:var(--font-mono);font-size:10px;color:#adb5bd">${pct.toFixed(1)}% utilized</div>
+            <div style="font-family:var(--font-mono);font-size:10px;color:#1e8449">Available: ₱${fmt(limit-used)}</div>
+          </div>
+        </div>`;
+    } else if(isCustomer){
+      html += `<div class="detail-section">Credit Information</div>
+        ${row('Credit Limit','Cash only (no credit)')}`;
+    }
+
+    if(p.notes){
+      html += `<div class="detail-section">Notes</div>
+        <div style="padding:12px;background:#f8f9fa;border:1px solid #e9ecef;border-radius:5px;font-size:13px;color:#6c757d;line-height:1.6">${p.notes}</div>`;
+    }
+
+    html += `<div class="detail-section">Activity</div>
+      ${row('Total Purchases', p.total_purchases+' transactions')}
+      ${row('Total Sales',     p.total_sales+' orders')}
+      ${row('Member Since',    p.created_at?new Date(p.created_at).toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'}):'—')}`;
+
+    document.getElementById('view-body').innerHTML = html;
+    document.getElementById('view-footer').innerHTML = `
+      <button class="btn btn-ghost" onclick="closeModal('view')">Close</button>
+      <button class="btn btn-primary" onclick="closeModal('view');editPartner(${p.id})">✏ Edit</button>`;
+  } catch(e){
+    document.getElementById('view-body').innerHTML='<div style="text-align:center;padding:30px;color:#dc2626">Failed to load</div>';
+  }
+}
+
+function row(key, val){
+  return `<div class="detail-row"><div class="detail-key">${key}</div><div class="detail-val">${val}</div></div>`;
+}
+
+// ─── EDIT PARTNER ───
+async function editPartner(id){
+  try{
+    const p = await apiFetch('/business-partners/'+id);
+    editingId = id;
+    document.getElementById('modal-partner-title').textContent = 'Edit Partner';
+    document.getElementById('f-name').value           = p.name;
+    document.getElementById('f-type').value           = p.partner_type;
+    document.getElementById('f-contact-person').value = p.contact_person||'';
+    document.getElementById('f-contact-num').value    = p.contact_number||'';
+    document.getElementById('f-address').value        = p.address||'';
+    document.getElementById('f-city').value           = p.city||'';
+    document.getElementById('f-province').value       = p.province||'';
+    document.getElementById('f-credit').value         = p.credit_limit||'';
+    document.getElementById('f-notes').value          = p.notes||'';
+    onTypeChange();
+    openModal('partner');
+  } catch(e){}
+}
+
+// ─── SAVE PARTNER ───
+async function savePartner(){
+  const name          = document.getElementById('f-name').value.trim();
+  const type          = document.getElementById('f-type').value;
+  const contactPerson = document.getElementById('f-contact-person').value.trim();
+  const contactNum    = document.getElementById('f-contact-num').value.trim();
+  const address       = document.getElementById('f-address').value.trim();
+  const city          = document.getElementById('f-city').value.trim();
+  const province      = document.getElementById('f-province').value.trim();
+  const credit        = parseFloat(document.getElementById('f-credit').value)||0;
+  const notes         = document.getElementById('f-notes').value.trim();
+
+  if(!name){showToast('❌ Partner name is required','error');return;}
+
+  const btn = document.getElementById('save-btn');
+  btn.textContent='Saving...';btn.disabled=true;
+
+  const body = {
+    name, partner_type:type,
+    contact_person:contactPerson||null,
+    contact_number:contactNum||null,
+    address:address||null,
+    city:city||null,
+    province:province||null,
+    credit_limit:credit,
+    notes:notes||null,
+  };
+
+  try{
+    if(editingId){
+      await apiFetch('/business-partners/'+editingId,{method:'PUT',body:JSON.stringify(body)});
+      showToast('✓ Partner updated: '+name);
+    } else {
+      const res = await apiFetch('/business-partners/',{method:'POST',body:JSON.stringify(body)});
+      showToast(`✓ Partner created: ${name} (${res.code})`);
+    }
+    closeModal('partner');
+    await loadPartners();
+  } catch(e){} finally{
+    btn.textContent='Save Partner';btn.disabled=false;
+  }
+}
+
+// ─── TOGGLE ACTIVE ───
+async function togglePartner(id, name, isActive){
+  if(!confirm(`${isActive?'Deactivate':'Reactivate'} "${name}"?`)) return;
+  try{
+    if(isActive){
+      await apiFetch('/business-partners/'+id,{method:'DELETE'});
+      showToast(`✓ "${name}" deactivated`);
+    } else {
+      await apiFetch('/business-partners/'+id,{method:'PUT',body:JSON.stringify({is_active:1})});
+      showToast(`✓ "${name}" reactivated`);
+    }
+    await loadPartners();
+  } catch(e){}
+}
+
+// ─── TYPE CHANGE: show/hide credit fields ───
+function onTypeChange(){
+  const type      = document.getElementById('f-type').value;
+  const isCustomer= type==='Customer'||type==='Both';
+  ['sec-credit','fg-credit','fg-credit-pad'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.style.display=isCustomer?'flex':'none';
+  });
+}
+
+// ─── EXPORT CSV ───
+function exportCSV(){
+  const headers=['Code','Name','Type','Contact Person','Contact Number','Address','City','Province','Credit Limit','Status'];
+  const rows=partners.map(p=>[
+    p.code,p.name,p.partner_type,
+    p.contact_person||'',p.contact_number||'',
+    p.address||'',p.city||'',p.province||'',
+    p.credit_limit||0,
+    p.is_active!==0?'Active':'Inactive'
+  ]);
+  const csv=[headers,...rows].map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='business_partners_'+new Date().toISOString().split('T')[0]+'.csv';
+  a.click();
+}
+
+// ─── HELPERS ───
+function setTab(el, type){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  currentType=type;
+  loadPartners();
+}
+function debounceSearch(val){clearTimeout(searchTimer);searchQuery=val;searchTimer=setTimeout(loadPartners,350);}
+function openModal(id){const el=document.getElementById('modal-'+id);if(!el)return;bootstrap.Modal.getOrCreateInstance(el).show();}
+function closeModal(id){const el=document.getElementById(id)||document.getElementById('modal-'+id);if(!el)return;const m=bootstrap.Modal.getInstance(el);if(m)m.hide();}
+
+// ─── INIT ───
+(async function(){await loadPartners();})();</script>
+</body>
+</html>

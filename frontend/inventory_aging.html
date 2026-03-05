@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Inventory Aging — Rice Mill ERP</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css"/>
+<link rel="stylesheet" href="theme.css"/>
+<style>
+.aging-badge {
+  display: inline-flex; align-items: center;
+  padding: 4px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 700;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+.age-fresh   { background:#d5f5e3; color:#1e8449; border:1px solid #a9dfbf; }
+.age-week    { background:#d1f2eb; color:#0e6655; border:1px solid #a2d9ce; }
+.age-two     { background:#fff3cd; color:#856404; border:1px solid #ffc107; }
+.age-month   { background:#fdebd0; color:#784212; border:1px solid #f0b27a; }
+.age-old     { background:#f8d7da; color:#721c24; border:1px solid #f5c6cb; }
+.age-nodata  { background:#e9ecef; color:#6c757d; border:1px solid #dee2e6; }
+
+.sts-good    { color:#1e8449; font-weight:700; }
+.sts-ok      { color:#856404; font-weight:700; }
+.sts-slow    { color:#dc3545; font-weight:700; }
+
+.batch-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 12px; border-radius: 6px; margin-bottom: 4px;
+  background: #f8f9fa; border: 1px solid #e9ecef;
+  font-size: 12px;
+}
+.batch-bar-wrap { height:5px; background:#e9ecef; border-radius:3px; overflow:hidden; margin-top:4px; }
+.batch-bar      { height:100%; border-radius:3px; }
+
+.summary-tile {
+  background:#fff; border:1px solid #e9ecef; border-radius:10px;
+  padding:16px 20px; text-align:center;
+  box-shadow:0 1px 4px rgba(0,0,0,.04);
+}
+.summary-tile .num { font-size:28px; font-weight:800; line-height:1; margin-bottom:4px; }
+.summary-tile .lbl { font-size:11px; font-weight:600; color:#6c757d; font-family:var(--font-mono); text-transform:uppercase; letter-spacing:.05em; }
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">🌾</div>
+    <div><div class="brand-name">Rice Mill ERP</div><div class="brand-sub">Management System</div></div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a class="nav-link-item" href="index.html"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a class="nav-link-item active" href="inventory.html"><i class="bi bi-boxes"></i> Inventory</a>
+    <a class="nav-link-item" href="palay_buying.html"><i class="bi bi-basket3-fill"></i> Palay Buying</a>
+    <a class="nav-link-item" href="milling.html"><i class="bi bi-gear-wide-connected"></i> Milling</a>
+    <div class="nav-section-label mt-2">Commerce</div>
+    <a class="nav-link-item" href="sales.html"><i class="bi bi-cart-fill"></i> Sales</a>
+    <div class="nav-section-label mt-2">Master Data</div>
+    <a class="nav-link-item" href="item_master.html"><i class="bi bi-card-list"></i> Item Master</a>
+    <a class="nav-link-item" href="item_categories.html"><i class="bi bi-tag-fill"></i> Item Categories</a>
+    <a class="nav-link-item" href="palay_varieties.html"><i class="bi bi-flower1"></i> Palay Varieties</a>
+    <a class="nav-link-item" href="sack_brands.html"><i class="bi bi-bag-fill"></i> Sack Brands</a>
+    <a class="nav-link-item" href="business_partners.html"><i class="bi bi-people-fill"></i> Business Partners</a>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-avatar">A</div>
+    <div><div class="user-name">Administrator</div><div class="user-role">Admin</div></div>
+  </div>
+</nav>
+
+<div class="main-wrapper">
+  <div class="top-header">
+    <div class="page-title">Inventory Aging <span class="text-muted">/ Report</span></div>
+    <select class="form-select form-select-sm" style="width:180px" id="filter-warehouse" onchange="loadReport()">
+      <option value="">All Warehouses</option>
+    </select>
+    <button class="btn btn-outline-secondary btn-sm" onclick="loadReport()">
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+    </button>
+  </div>
+
+  <div class="main-content">
+
+    <!-- SUMMARY TILES -->
+    <div class="row g-3" id="summary-row">
+      <div class="col"><div class="summary-tile"><div class="num text-dark" id="s-total">—</div><div class="lbl">Items Tracked</div></div></div>
+      <div class="col"><div class="summary-tile"><div class="num text-success" id="s-fresh">—</div><div class="lbl">Fresh ≤7 Days</div></div></div>
+      <div class="col"><div class="summary-tile"><div class="num text-warning" id="s-over14">—</div><div class="lbl">Over 14 Days</div></div></div>
+      <div class="col"><div class="summary-tile"><div class="num text-danger" id="s-over30">—</div><div class="lbl">Over 30 Days</div></div></div>
+      <div class="col"><div class="summary-tile"><div class="num" style="color:#6f42c1" id="s-slow">—</div><div class="lbl">Slow Moving (&gt;3 mo stock)</div></div></div>
+    </div>
+
+    <!-- AGING LEGEND -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <span class="erp-card-title"><i class="bi bi-clock-history me-2 text-warning"></i>Aging Legend &amp; Filters</span>
+        <div class="d-flex gap-2 flex-wrap">
+          <button class="erp-tab active" onclick="setFilter(this,'all')">All</button>
+          <button class="erp-tab" onclick="setFilter(this,'fresh')">🟢 Fresh</button>
+          <button class="erp-tab" onclick="setFilter(this,'ok')">🟡 1–2 Weeks</button>
+          <button class="erp-tab" onclick="setFilter(this,'warn')">🟠 2–4 Weeks</button>
+          <button class="erp-tab" onclick="setFilter(this,'danger')">🔴 30+ Days</button>
+          <button class="erp-tab" onclick="setFilter(this,'slow')">🐌 Slow Moving</button>
+          <button class="erp-tab" onclick="setFilter(this,'nobatch')">⚪ No Batch Data</button>
+        </div>
+      </div>
+      <div class="erp-card-body p-3">
+        <div class="d-flex gap-3 flex-wrap align-items-center">
+          <span class="aging-badge age-fresh"><i class="bi bi-circle-fill me-1" style="font-size:7px"></i>Fresh ≤7 days — mill to sell quickly</span>
+          <span class="aging-badge age-week"><i class="bi bi-circle-fill me-1" style="font-size:7px"></i>1–2 Weeks — normal</span>
+          <span class="aging-badge age-two"><i class="bi bi-circle-fill me-1" style="font-size:7px"></i>2–4 Weeks — watch</span>
+          <span class="aging-badge age-month"><i class="bi bi-circle-fill me-1" style="font-size:7px"></i>1–2 Months — push sales</span>
+          <span class="aging-badge age-old"><i class="bi bi-circle-fill me-1" style="font-size:7px"></i>Over 2 Months — urgent</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN TABLE -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <span class="erp-card-title"><i class="bi bi-table me-2"></i>Finished Goods Aging</span>
+        <span class="badge bg-secondary font-mono" id="table-count">—</span>
+      </div>
+      <div class="erp-card-body">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Warehouse</th>
+              <th class="text-end">Stock (sacks)</th>
+              <th class="text-end">Avg Days in WH</th>
+              <th class="text-end">Oldest Batch</th>
+              <th>Age Status</th>
+              <th class="text-end">Avg Monthly Sales</th>
+              <th class="text-end">Months of Stock</th>
+              <th>Stock-to-Sales</th>
+              <th class="text-end">Batches</th>
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            <tr><td colspan="10">
+              <div class="empty-state">
+                <i class="bi bi-hourglass-split d-block"></i>
+                <h6 class="mt-2">Loading report...</h6>
+              </div>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL: BATCH DETAIL -->
+<div class="modal fade" id="modal-batches" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="batch-modal-title">Batch Detail</h5>
+        <button type="button" class="btn-close" onclick="closeBatchModal()"></button>
+      </div>
+      <div class="modal-body" id="batch-modal-body">Loading...</div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" onclick="closeBatchModal()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const API = 'http://localhost:8000/api';
+
+let allItems    = [];
+let activeFilter = 'all';
+
+async function apiFetch(path) {
+  const r = await fetch(API + path);
+  if (!r.ok) throw new Error(r.statusText);
+  return r.json();
+}
+
+function fmt(n, dec=2) {
+  return (n||0).toLocaleString('en-PH', {minimumFractionDigits:dec, maximumFractionDigits:dec});
+}
+function fmtDate(d) {
+  if (!d) return '—';
+  return new Date(d + 'T00:00:00').toLocaleDateString('en-PH', {month:'short', day:'numeric', year:'numeric'});
+}
+
+// ── Load warehouses into filter ──
+async function loadWarehouses() {
+  try {
+    const whs = await apiFetch('/warehouses/');
+    const sel = document.getElementById('filter-warehouse');
+    whs.forEach(w => sel.innerHTML += `<option value="${w.id}">${w.name}</option>`);
+  } catch(e) {}
+}
+
+// ── Main report load ──
+async function loadReport() {
+  document.getElementById('table-body').innerHTML = `
+    <tr><td colspan="10">
+      <div class="empty-state">
+        <i class="bi bi-hourglass-split d-block" style="animation:spin 1s linear infinite"></i>
+        <h6 class="mt-2">Loading aging report...</h6>
+      </div>
+    </td></tr>`;
+
+  const whId = document.getElementById('filter-warehouse').value;
+  const qs   = whId ? `?warehouse_id=${whId}` : '';
+
+  try {
+    const data = await apiFetch('/inventory/aging' + qs);
+    allItems   = data.items || [];
+
+    // Summary
+    const s = data.summary || {};
+    document.getElementById('s-total').textContent   = s.total_items || 0;
+    document.getElementById('s-over14').textContent  = s.over_14_days || 0;
+    document.getElementById('s-over30').textContent  = s.over_30_days || 0;
+    document.getElementById('s-slow').textContent    = s.slow_moving || 0;
+    document.getElementById('s-fresh').textContent   =
+      allItems.filter(i => i.aging_bucket === 'Fresh (≤7 days)').length;
+
+    applyFilter();
+  } catch(e) {
+    document.getElementById('table-body').innerHTML = `
+      <tr><td colspan="10">
+        <div class="empty-state">
+          <i class="bi bi-wifi-off d-block text-danger"></i>
+          <h6 class="mt-2">Could not load report</h6>
+          <small class="font-mono">Make sure backend is running on port 8000</small>
+        </div>
+      </td></tr>`;
+  }
+}
+
+// ── Filter ──
+function setFilter(el, val) {
+  document.querySelectorAll('.erp-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  activeFilter = val;
+  applyFilter();
+}
+
+function applyFilter() {
+  let filtered = allItems;
+
+  if (activeFilter === 'fresh')   filtered = allItems.filter(i => i.aging_bucket === 'Fresh (≤7 days)');
+  else if (activeFilter === 'ok') filtered = allItems.filter(i => i.aging_bucket === '1–2 Weeks');
+  else if (activeFilter === 'warn') filtered = allItems.filter(i => ['2–4 Weeks','1–2 Months'].includes(i.aging_bucket));
+  else if (activeFilter === 'danger') filtered = allItems.filter(i => i.aging_bucket === 'Over 2 Months');
+  else if (activeFilter === 'slow')   filtered = allItems.filter(i => i.stock_to_sales_months && i.stock_to_sales_months > 3);
+  else if (activeFilter === 'nobatch') filtered = allItems.filter(i => i.aging_bucket === 'No Batch Data');
+
+  document.getElementById('table-count').textContent = filtered.length + ' item' + (filtered.length !== 1 ? 's' : '');
+  renderTable(filtered);
+}
+
+// ── Render ──
+function agingBadge(bucket) {
+  const map = {
+    'Fresh (≤7 days)': 'age-fresh',
+    '1–2 Weeks':       'age-week',
+    '2–4 Weeks':       'age-two',
+    '1–2 Months':      'age-month',
+    'Over 2 Months':   'age-old',
+    'No Batch Data':   'age-nodata',
+  };
+  const cls = map[bucket] || 'age-nodata';
+  return `<span class="aging-badge ${cls}">${bucket}</span>`;
+}
+
+function stsBadge(months) {
+  if (months === null || months === undefined) return '<span class="text-muted font-mono">No sales history</span>';
+  if (months <= 1)  return `<span class="sts-good font-mono">${fmt(months,1)} mo ✓</span>`;
+  if (months <= 3)  return `<span class="sts-ok font-mono">${fmt(months,1)} mo</span>`;
+  return `<span class="sts-slow font-mono">${fmt(months,1)} mo ⚠</span>`;
+}
+
+function renderTable(items) {
+  const body = document.getElementById('table-body');
+  if (!items.length) {
+    body.innerHTML = `
+      <tr><td colspan="10">
+        <div class="empty-state">
+          <i class="bi bi-inbox d-block"></i>
+          <h6 class="mt-2">No items match this filter</h6>
+        </div>
+      </td></tr>`;
+    return;
+  }
+
+  body.innerHTML = items.map(item => {
+    const oldestDays = item.oldest_batch_days;
+    const ageColor   = oldestDays === null ? '#adb5bd'
+                     : oldestDays <= 7     ? '#1e8449'
+                     : oldestDays <= 14    ? '#0e6655'
+                     : oldestDays <= 30    ? '#856404'
+                     : oldestDays <= 60    ? '#fd7e14'
+                     : '#dc3545';
+
+    return `
+      <tr>
+        <td>
+          <div class="fw-700">${item.item_name}</div>
+          <div class="font-mono text-muted" style="font-size:11px">
+            ${item.item_code}${item.rice_grade ? ' · ' + item.rice_grade : ''}
+          </div>
+          <div class="text-muted" style="font-size:11px">${item.category_name || '—'}</div>
+        </td>
+        <td class="text-muted" style="font-size:13px">${item.warehouse_name}</td>
+        <td class="text-end font-mono fw-700">${fmt(item.current_stock, 0)}</td>
+        <td class="text-end">
+          ${item.avg_days_in_warehouse !== null
+            ? `<span class="fw-700 font-mono" style="color:${ageColor}">${item.avg_days_in_warehouse} days</span>`
+            : '<span class="text-muted font-mono">—</span>'}
+        </td>
+        <td class="text-end">
+          ${oldestDays !== null
+            ? `<div class="fw-700 font-mono" style="color:${ageColor}">${oldestDays} days</div>
+               <div class="text-muted font-mono" style="font-size:10px">${fmtDate(item.oldest_batch_date)}</div>`
+            : '<span class="text-muted font-mono">—</span>'}
+        </td>
+        <td>${agingBadge(item.aging_bucket)}</td>
+        <td class="text-end font-mono text-muted" style="font-size:12px">
+          ${item.avg_monthly_sales > 0
+            ? fmt(item.avg_monthly_sales, 0) + '/mo'
+            : '<span class="text-muted">No history</span>'}
+        </td>
+        <td class="text-end">${stsBadge(item.stock_to_sales_months)}</td>
+        <td>
+          ${item.stock_to_sales_months !== null
+            ? `<div style="width:80px;height:7px;background:#e9ecef;border-radius:4px;overflow:hidden;margin-top:2px">
+                 <div style="height:100%;width:${Math.min(100, (item.stock_to_sales_months / 6) * 100)}%;
+                             background:${item.stock_to_sales_months <= 1 ? '#1e8449' : item.stock_to_sales_months <= 3 ? '#ffc107' : '#dc3545'};
+                             border-radius:4px"></div>
+               </div>`
+            : ''}
+        </td>
+        <td class="text-end">
+          ${item.batch_count > 0
+            ? `<button class="btn btn-sm btn-outline-secondary" style="font-size:11px"
+                       onclick="showBatches(${item.item_id}, '${item.item_name.replace(/'/g,"\\'")}', ${item.warehouse_id})">
+                 <i class="bi bi-layers me-1"></i>${item.batch_count} batch${item.batch_count !== 1 ? 'es' : ''}
+               </button>`
+            : '<span class="text-muted font-mono" style="font-size:11px">No batches</span>'}
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+// ── Batch detail modal ──
+function showBatches(itemId, itemName, warehouseId) {
+  const item = allItems.find(i => i.item_id === itemId && i.warehouse_id === warehouseId);
+  if (!item) return;
+
+  document.getElementById('batch-modal-title').textContent = `Batches — ${itemName}`;
+
+  const batches = item.batches || [];
+  if (!batches.length) {
+    document.getElementById('batch-modal-body').innerHTML =
+      '<div class="text-center py-4 text-muted">No batch records found</div>';
+  } else {
+    const maxDays  = Math.max(...batches.map(b => b.days_in_warehouse || 0), 1);
+    const maxQty   = Math.max(...batches.map(b => b.original_qty || 0), 1);
+
+    document.getElementById('batch-modal-body').innerHTML = `
+      <div class="mb-3 p-3 rounded-3 border" style="background:#f8f9fa">
+        <div class="row text-center g-2">
+          <div class="col">
+            <div class="fw-700" style="font-size:18px">${batches.length}</div>
+            <div class="text-muted font-mono" style="font-size:10px">BATCHES</div>
+          </div>
+          <div class="col">
+            <div class="fw-700 text-success" style="font-size:18px">${fmt(item.batch_remaining_total, 0)}</div>
+            <div class="text-muted font-mono" style="font-size:10px">REMAINING (sacks)</div>
+          </div>
+          <div class="col">
+            <div class="fw-700" style="font-size:18px">${item.avg_days_in_warehouse ?? '—'}</div>
+            <div class="text-muted font-mono" style="font-size:10px">AVG DAYS IN WH</div>
+          </div>
+          <div class="col">
+            <div class="fw-700 text-danger" style="font-size:18px">${item.oldest_batch_days ?? '—'}</div>
+            <div class="text-muted font-mono" style="font-size:10px">OLDEST (days)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section-label mb-3">Batch Breakdown (oldest first)</div>
+      ${batches.map((b, idx) => {
+        const days = b.days_in_warehouse ?? 0;
+        const pct  = Math.min(100, Math.round((b.remaining_qty / b.original_qty) * 100));
+        const dayPct = Math.min(100, Math.round((days / Math.max(maxDays, 1)) * 100));
+        const dayColor = days <= 7 ? '#1e8449' : days <= 14 ? '#0e6655' : days <= 30 ? '#856404' : days <= 60 ? '#fd7e14' : '#dc3545';
+        return `
+          <div class="batch-row">
+            <div style="flex:2">
+              <div class="fw-700" style="font-size:13px">#${idx+1} — ${b.batch_number || 'N/A'}</div>
+              <div class="text-muted font-mono" style="font-size:11px">
+                Milled: ${fmtDate(b.production_date)}
+                ${b.milling_job_id ? ' · Job #' + b.milling_job_id : ''}
+              </div>
+            </div>
+            <div style="flex:1;text-align:right">
+              <div class="fw-700 font-mono" style="color:${dayColor}">${days} days old</div>
+              <div class="batch-bar-wrap" style="margin-top:4px">
+                <div class="batch-bar" style="width:${dayPct}%;background:${dayColor}"></div>
+              </div>
+            </div>
+            <div style="flex:1;text-align:right;padding-left:16px">
+              <div class="fw-700 font-mono text-success">${fmt(b.remaining_qty, 0)} sacks</div>
+              <div class="text-muted font-mono" style="font-size:10px">of ${fmt(b.original_qty, 0)} original (${pct}%)</div>
+              <div class="batch-bar-wrap">
+                <div class="batch-bar" style="width:${pct}%;background:#1e8449"></div>
+              </div>
+            </div>
+          </div>`;
+      }).join('')}`;
+  }
+
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-batches')).show();
+}
+
+function closeBatchModal() {
+  const m = bootstrap.Modal.getInstance(document.getElementById('modal-batches'));
+  if (m) m.hide();
+}
+
+// ── Init ──
+(async function () {
+  await loadWarehouses();
+  await loadReport();
+})();
+</script>
+</body>
+</html>

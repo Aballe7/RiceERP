@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sack Brands — Rice Mill ERP</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css"/>
+<link rel="stylesheet" href="theme.css"/>
+<style>
+.sack-card {
+  border-radius:14px; border:1.5px solid #e9ecef;
+  padding:18px; background:#fff;
+  transition:box-shadow .15s, transform .15s;
+  cursor:default; position:relative;
+}
+.sack-card:hover { box-shadow:0 6px 20px rgba(0,0,0,.08); transform:translateY(-2px); }
+.sack-card.low-stock  { border-color:#ffc107; background:#fffdf0; }
+.sack-card.out-stock  { border-color:#dc3545; background:#fff5f5; }
+
+.sack-icon {
+  width:44px; height:44px; border-radius:11px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px; margin-bottom:12px;
+}
+.stock-big {
+  font-size:32px; font-weight:900; line-height:1;
+  font-family:var(--font-mono);
+}
+.stock-bar-wrap { height:6px; background:#e9ecef; border-radius:3px; overflow:hidden; margin:8px 0; }
+.stock-bar { height:100%; border-radius:3px; transition:width .4s; }
+
+.tx-row {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:8px 0; border-bottom:1px solid #f1f3f5; font-size:13px;
+}
+.tx-row:last-child { border-bottom:none; }
+.tx-in  { color:#1e8449; font-weight:700; }
+.tx-out { color:#dc3545; font-weight:700; }
+
+/* UOM Converter Widget */
+.converter-widget {
+  background: linear-gradient(135deg, #f0fdf4 0%, #e8f5e9 100%);
+  border:1.5px solid #a9dfbf; border-radius:14px; padding:20px;
+}
+.unit-box {
+  background:#fff; border:1.5px solid #e9ecef; border-radius:10px;
+  padding:12px 16px; text-align:center; flex:1; transition:border-color .15s;
+}
+.unit-box.active { border-color:#1e8449; background:#f0fdf4; }
+.unit-val { font-size:22px; font-weight:900; font-family:var(--font-mono); color:#1e8449; }
+.unit-lbl { font-size:10px; font-weight:700; color:#adb5bd; font-family:var(--font-mono); text-transform:uppercase; letter-spacing:.1em; margin-top:3px; }
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">🌾</div>
+    <div><div class="brand-name">Rice Mill ERP</div><div class="brand-sub">Management System</div></div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a class="nav-link-item" href="index.html"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a class="nav-link-item" href="inventory.html"><i class="bi bi-boxes"></i> Inventory</a>
+    <a class="nav-link-item" href="inventory_aging.html"><i class="bi bi-clock-history"></i> Inventory Aging</a>
+    <a class="nav-link-item" href="palay_buying.html"><i class="bi bi-basket3-fill"></i> Palay Buying</a>
+    <a class="nav-link-item" href="milling.html"><i class="bi bi-gear-wide-connected"></i> Milling</a>
+    <div class="nav-section-label mt-2">Commerce</div>
+    <a class="nav-link-item" href="sales.html"><i class="bi bi-cart-fill"></i> Sales</a>
+    <div class="nav-section-label mt-2">Master Data</div>
+    <a class="nav-link-item" href="item_master.html"><i class="bi bi-card-list"></i> Item Master</a>
+    <a class="nav-link-item" href="item_categories.html"><i class="bi bi-tag-fill"></i> Item Categories</a>
+    <a class="nav-link-item" href="palay_varieties.html"><i class="bi bi-flower1"></i> Palay Varieties</a>
+    <a class="nav-link-item active" href="sack_brands.html"><i class="bi bi-bag-fill"></i> Sack Brands</a>
+    <a class="nav-link-item" href="business_partners.html"><i class="bi bi-people-fill"></i> Business Partners</a>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-avatar">A</div>
+    <div><div class="user-name">Administrator</div><div class="user-role">Admin</div></div>
+  </div>
+</nav>
+
+<div class="main-wrapper">
+  <div class="top-header">
+    <div class="page-title">Sack Brands <span class="text-muted">/ Inventory</span></div>
+    <button class="btn btn-outline-secondary btn-sm" onclick="openAdjustModal()">
+      <i class="bi bi-arrow-left-right me-1"></i>Record Movement
+    </button>
+    <button class="btn btn-success btn-sm" onclick="openAddModal()">
+      <i class="bi bi-plus-lg me-1"></i>Add Brand
+    </button>
+  </div>
+
+  <div class="main-content">
+
+    <!-- STAT CARDS -->
+    <div class="row g-3">
+      <div class="col-3">
+        <div class="stat-card accent-green">
+          <div class="stat-label">Total Sack Brands</div>
+          <div class="stat-value" id="stat-brands">—</div>
+          <div class="stat-sub">Active brands</div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="stat-card accent-blue">
+          <div class="stat-label">Total Stock</div>
+          <div class="stat-value" id="stat-stock">—</div>
+          <div class="stat-sub">Sacks on hand</div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="stat-card accent-orange">
+          <div class="stat-label">Stock Value</div>
+          <div class="stat-value" id="stat-value">—</div>
+          <div class="stat-sub">Total cost</div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="stat-card accent-purple">
+          <div class="stat-label">Low / Out of Stock</div>
+          <div class="stat-value" id="stat-low">—</div>
+          <div class="stat-sub">Need reorder</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- UOM CONVERTER -->
+    <div class="converter-widget">
+      <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+        <div>
+          <div class="fw-800" style="font-size:15px"><i class="bi bi-arrow-left-right me-2 text-success"></i>Unit Converter</div>
+          <div class="text-muted font-mono" style="font-size:11px">Convert between kg, sacks, and metric tons instantly</div>
+        </div>
+        <div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
+          <input type="number" class="form-control form-control-sm font-mono text-center fw-700"
+                 style="width:110px;font-size:16px" id="conv-qty" value="100" oninput="runConverter()"/>
+          <select class="form-select form-select-sm" style="width:110px" id="conv-unit" onchange="runConverter()">
+            <option value="sack">Sacks</option>
+            <option value="kg">Kilograms</option>
+            <option value="mt">Metric Tons</option>
+          </select>
+          <span class="text-muted font-mono" style="font-size:12px">@ kg/sack:</span>
+          <input type="number" class="form-control form-control-sm font-mono text-center"
+                 style="width:80px" id="conv-kps" value="50" oninput="runConverter()"/>
+        </div>
+      </div>
+      <div class="d-flex gap-3">
+        <div class="unit-box" id="box-sack">
+          <div class="unit-val" id="conv-sacks">100</div>
+          <div class="unit-lbl">Sacks</div>
+        </div>
+        <div class="d-flex align-items-center text-muted fs-4">=</div>
+        <div class="unit-box" id="box-kg">
+          <div class="unit-val" id="conv-kg">5,000</div>
+          <div class="unit-lbl">Kilograms</div>
+        </div>
+        <div class="d-flex align-items-center text-muted fs-4">=</div>
+        <div class="unit-box" id="box-mt">
+          <div class="unit-val" id="conv-mt">5</div>
+          <div class="unit-lbl">Metric Tons</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BRAND CARDS -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <span class="erp-card-title"><i class="bi bi-bag-fill me-2 text-success"></i>Sack Brands</span>
+        <span class="badge bg-secondary font-mono" id="brand-count">—</span>
+      </div>
+      <div class="p-3">
+        <div class="row g-3" id="brand-grid">
+          <div class="col-12 text-center py-4 text-muted">
+            <div class="spinner-border spinner-border-sm text-success me-2"></div>Loading...
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRANSACTION LOG -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <span class="erp-card-title"><i class="bi bi-journal-text me-2 text-muted"></i>Recent Movements</span>
+      </div>
+      <div class="erp-card-body">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th>Date & Time</th>
+              <th>Brand</th>
+              <th>Type</th>
+              <th class="text-end">Qty Change</th>
+              <th class="text-end">Before</th>
+              <th class="text-end">After</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody id="tx-body">
+            <tr><td colspan="7"><div class="empty-state"><i class="bi bi-journal d-block"></i><h6 class="mt-2">No transactions yet</h6></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════
+     MODAL: ADD / EDIT BRAND
+═══════════════════════════ -->
+<div class="modal fade" id="modal-brand" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:520px">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="brand-modal-title">Add Sack Brand</h5>
+        <button type="button" class="btn-close" onclick="closeModal('modal-brand')"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-8">
+            <label class="form-label">Brand Name <span class="req">*</span></label>
+            <input class="form-control" type="text" id="b-name" placeholder="e.g. Premium White 50kg"/>
+          </div>
+          <div class="col-4">
+            <label class="form-label">Design Code</label>
+            <input class="form-control" type="text" id="b-design" placeholder="e.g. PW-50"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Capacity (kg/sack) <span class="req">*</span></label>
+            <input class="form-control" type="number" step="0.1" id="b-capacity" value="50"/>
+            <div class="form-text">Weight each sack holds when filled</div>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Cost per Sack (₱)</label>
+            <input class="form-control" type="number" step="0.01" id="b-cost" value="0" placeholder="0.00"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Reorder Point (sacks)</label>
+            <input class="form-control" type="number" id="b-reorder" value="100"/>
+            <div class="form-text">Alert when stock falls below this</div>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Description</label>
+            <textarea class="form-control" id="b-desc" rows="2" placeholder="Optional notes about this sack brand..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" onclick="closeModal('modal-brand')">Cancel</button>
+        <button class="btn btn-success" id="brand-save-btn" onclick="saveBrand()">
+          <i class="bi bi-check-lg me-1"></i>Save Brand
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════
+     MODAL: RECEIVE / ADJUST
+═══════════════════════════ -->
+<div class="modal fade" id="modal-adjust" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:480px">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-arrow-left-right me-2 text-success"></i>Record Sack Movement</h5>
+        <button type="button" class="btn-close" onclick="closeModal('modal-adjust')"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Sack Brand <span class="req">*</span></label>
+            <select class="form-select" id="adj-brand">
+              <option value="">— Select Brand —</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Movement Type <span class="req">*</span></label>
+            <select class="form-select" id="adj-type" onchange="onAdjTypeChange()">
+              <option value="Received">📦 Received (IN)</option>
+              <option value="Issued">🏭 Issued to Milling (OUT)</option>
+              <option value="Returned">↩️ Returned (IN)</option>
+              <option value="Damaged">💔 Damaged (OUT)</option>
+              <option value="Lost">❌ Lost (OUT)</option>
+              <option value="Adjustment">🔧 Manual Adjustment</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Quantity (sacks) <span class="req">*</span></label>
+            <input class="form-control" type="number" min="1" id="adj-qty" placeholder="0"/>
+            <div class="form-text" id="adj-qty-hint">Positive number of sacks</div>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Notes</label>
+            <input class="form-control" type="text" id="adj-notes" placeholder="Optional — supplier, reason, reference..."/>
+          </div>
+
+          <!-- Preview -->
+          <div class="col-12">
+            <div class="p-3 rounded-3 border" style="background:#f8fffe">
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="text-muted font-mono" style="font-size:11px">CURRENT STOCK</span>
+                <span class="fw-700 font-mono" id="adj-current">—</span>
+              </div>
+              <div class="d-flex justify-content-between align-items-center mt-1">
+                <span class="text-muted font-mono" style="font-size:11px">CHANGE</span>
+                <span class="fw-700 font-mono" id="adj-change" style="color:#1e8449">—</span>
+              </div>
+              <hr class="my-2"/>
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="fw-700 font-mono" style="font-size:12px">NEW STOCK</span>
+                <span class="fw-800 font-mono text-success" style="font-size:18px" id="adj-new">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" onclick="closeModal('modal-adjust')">Cancel</button>
+        <button class="btn btn-success" id="adj-save-btn" onclick="saveAdjustment()">
+          <i class="bi bi-check-lg me-1"></i>Record Movement
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════
+     MODAL: BRAND DETAIL
+═══════════════════════════ -->
+<div class="modal fade" id="modal-detail" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="detail-title">Brand Detail</h5>
+        <button type="button" class="btn-close" onclick="closeModal('modal-detail')"></button>
+      </div>
+      <div class="modal-body" id="detail-body">Loading...</div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" onclick="closeModal('modal-detail')">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const API = 'http://localhost:8000/api';
+let brands    = [];
+let editingId = null;
+
+// ══════════════════════════
+// API / TOAST
+// ══════════════════════════
+async function apiFetch(path, opts = {}) {
+  try {
+    const res = await fetch(API + path, {
+      headers: { 'Content-Type': 'application/json' }, ...opts
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(err.detail || 'Request failed');
+    }
+    return res.json();
+  } catch (e) {
+    showToast(e.message.includes('fetch') ? 'Cannot connect to backend' : e.message, 'error');
+    throw e;
+  }
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.createElement('div');
+  const err = type === 'error';
+  t.style.cssText = `position:fixed;bottom:24px;right:24px;z-index:9999;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.1);display:flex;align-items:center;gap:8px;background:${err?'#fef2f2':'#f0fdf4'};color:${err?'#dc2626':'#15803d'};border:1px solid ${err?'#fecaca':'#bbf7d0'}`;
+  t.innerHTML = `<i class="bi ${err?'bi-x-circle-fill':'bi-check-circle-fill'}"></i>${msg}`;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+
+function fmt(n, dec = 0)  { return (n||0).toLocaleString('en-PH', {minimumFractionDigits:dec, maximumFractionDigits:dec}); }
+function fmtP(n) { return '₱' + fmt(n, 2); }
+function fmtDT(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleString('en-PH', {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+
+// ══════════════════════════
+// UOM CONVERTER
+// ══════════════════════════
+function runConverter() {
+  const qty  = parseFloat(document.getElementById('conv-qty').value) || 0;
+  const unit = document.getElementById('conv-unit').value;
+  const kps  = parseFloat(document.getElementById('conv-kps').value) || 50;
+
+  let kg;
+  if      (unit === 'sack') kg = qty * kps;
+  else if (unit === 'kg')   kg = qty;
+  else                      kg = qty * 1000;
+
+  const sacks = kg / kps;
+  const mt    = kg / 1000;
+
+  document.getElementById('conv-sacks').textContent = fmt(sacks, sacks % 1 ? 2 : 0);
+  document.getElementById('conv-kg').textContent    = fmt(kg,    kg % 1    ? 2 : 0);
+  document.getElementById('conv-mt').textContent    = fmt(mt, 4);
+
+  // Highlight active unit
+  ['sack','kg','mt'].forEach(u => {
+    document.getElementById('box-' + u)?.classList.toggle('active', u === unit);
+  });
+}
+
+// ══════════════════════════
+// LOAD ALL
+// ══════════════════════════
+async function loadAll() {
+  try {
+    const [brandsData, stats] = await Promise.all([
+      apiFetch('/sacks/brands'),
+      apiFetch('/sacks/brands/stats'),
+    ]);
+
+    brands = brandsData;
+
+    document.getElementById('stat-brands').textContent = stats.total || 0;
+    document.getElementById('stat-stock').textContent  = fmt(stats.total_stock || 0) + ' sacks';
+    document.getElementById('stat-value').textContent  = fmtP(stats.total_value || 0);
+    document.getElementById('stat-low').textContent    = (stats.low_stock || 0) + ' / ' + (stats.out_of_stock || 0);
+    document.getElementById('brand-count').textContent = brands.length + ' brand' + (brands.length !== 1 ? 's' : '');
+
+    renderCards();
+    renderTransactions(stats.recent_transactions || []);
+    refreshAdjBrandSelect();
+  } catch (e) {}
+}
+
+// ══════════════════════════
+// BRAND CARDS
+// ══════════════════════════
+const CARD_COLORS = [
+  {bg:'#d5f5e3', color:'#1e8449', icon:'#a9dfbf'},
+  {bg:'#cce5ff', color:'#004085', icon:'#b8daff'},
+  {bg:'#fdebd0', color:'#784212', icon:'#f0b27a'},
+  {bg:'#e2d9f3', color:'#4a235a', icon:'#c9b8e8'},
+  {bg:'#d1f2eb', color:'#0e6655', icon:'#a2d9ce'},
+  {bg:'#fce4ec', color:'#880e4f', icon:'#f48fb1'},
+];
+
+function renderCards() {
+  const grid = document.getElementById('brand-grid');
+  if (!brands.length) {
+    grid.innerHTML = `<div class="col-12"><div class="empty-state">
+      <i class="bi bi-bag d-block"></i>
+      <h6 class="mt-2">No sack brands yet</h6>
+      <small class="font-mono">Click "+ Add Brand" to get started</small>
+    </div></div>`;
+    return;
+  }
+
+  grid.innerHTML = brands.map((b, i) => {
+    const col       = CARD_COLORS[i % CARD_COLORS.length];
+    const isLow     = b.current_stock <= b.reorder_point && b.current_stock > 0;
+    const isOut     = b.current_stock === 0;
+    const pct       = b.reorder_point > 0
+                    ? Math.min(100, Math.round((b.current_stock / (b.reorder_point * 3)) * 100))
+                    : 50;
+    const barColor  = isOut ? '#dc3545' : isLow ? '#ffc107' : '#1e8449';
+    const cardClass = isOut ? 'sack-card out-stock' : isLow ? 'sack-card low-stock' : 'sack-card';
+
+    return `
+      <div class="col-4">
+        <div class="${cardClass}">
+          ${isOut ? '<span class="position-absolute top-0 end-0 m-2 badge bg-danger" style="font-size:9px">OUT OF STOCK</span>' :
+            isLow ? '<span class="position-absolute top-0 end-0 m-2 badge bg-warning text-dark" style="font-size:9px">LOW STOCK</span>' : ''}
+
+          <div class="sack-icon" style="background:${col.bg};border:1px solid ${col.icon}">
+            <i class="bi bi-bag-fill" style="color:${col.color}"></i>
+          </div>
+
+          <div class="fw-800" style="font-size:15px;color:${col.color}">${b.name}</div>
+          ${b.design_code ? `<div class="font-mono text-muted" style="font-size:11px">${b.design_code}</div>` : ''}
+          <div class="text-muted" style="font-size:12px;margin-top:4px">${b.capacity_kg}kg/sack · ${fmtP(b.cost_per_sack)} each</div>
+
+          <div class="stock-big" style="color:${barColor};margin-top:12px">${fmt(b.current_stock)}</div>
+          <div class="text-muted font-mono" style="font-size:10px">sacks on hand</div>
+
+          <div class="stock-bar-wrap">
+            <div class="stock-bar" style="width:${pct}%;background:${barColor}"></div>
+          </div>
+          <div class="d-flex justify-content-between text-muted font-mono" style="font-size:10px">
+            <span>Reorder at ${fmt(b.reorder_point)}</span>
+            <span>${fmt(b.total_received)} received / ${fmt(b.total_used)} used</span>
+          </div>
+
+          <div class="d-flex gap-2 mt-3">
+            <button class="btn btn-sm btn-outline-success flex-grow-1" style="font-size:12px"
+                    onclick="quickReceive(${b.id})">
+              <i class="bi bi-plus-lg me-1"></i>Receive
+            </button>
+            <button class="action-btn btn-edit" title="Edit" onclick="openEditModal(${b.id})">
+              <i class="bi bi-pencil-fill"></i>
+            </button>
+            <button class="action-btn btn-view" title="View History" onclick="viewDetail(${b.id})">
+              <i class="bi bi-clock-history"></i>
+            </button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ══════════════════════════
+// TRANSACTION LOG
+// ══════════════════════════
+function renderTransactions(txs) {
+  const body = document.getElementById('tx-body');
+  if (!txs.length) {
+    body.innerHTML = `<tr><td colspan="7"><div class="empty-state">
+      <i class="bi bi-journal d-block"></i><h6 class="mt-2">No movements yet</h6>
+    </div></td></tr>`;
+    return;
+  }
+
+  const typeIcon = {
+    'Received':   {icon:'bi-plus-circle-fill', cls:'tx-in',  sign:'+'},
+    'Returned':   {icon:'bi-arrow-counterclockwise', cls:'tx-in', sign:'+'},
+    'Issued':     {icon:'bi-arrow-right-circle-fill', cls:'tx-out', sign:''},
+    'Damaged':    {icon:'bi-heartbreak-fill', cls:'tx-out', sign:''},
+    'Lost':       {icon:'bi-x-circle-fill', cls:'tx-out', sign:''},
+    'Adjustment': {icon:'bi-sliders', cls:'', sign:''},
+  };
+
+  body.innerHTML = txs.map(tx => {
+    const t = typeIcon[tx.transaction_type] || {icon:'bi-circle', cls:'', sign:''};
+    const sign = tx.quantity > 0 ? '+' : '';
+    return `
+      <tr>
+        <td class="font-mono text-muted" style="font-size:11px">${fmtDT(tx.created_at)}</td>
+        <td class="fw-600">${tx.brand_name}</td>
+        <td>
+          <span class="d-flex align-items-center gap-1">
+            <i class="bi ${t.icon} ${t.cls}" style="font-size:13px"></i>
+            <span style="font-size:12px">${tx.transaction_type}</span>
+          </span>
+        </td>
+        <td class="text-end font-mono fw-700 ${t.cls}">${sign}${fmt(tx.quantity)}</td>
+        <td class="text-end font-mono text-muted">${fmt(tx.quantity_before)}</td>
+        <td class="text-end font-mono fw-700">${fmt(tx.quantity_after)}</td>
+        <td class="text-muted" style="font-size:12px">${tx.notes || '—'}</td>
+      </tr>`;
+  }).join('');
+}
+
+// ══════════════════════════
+// ADD / EDIT BRAND MODAL
+// ══════════════════════════
+function openAddModal() {
+  editingId = null;
+  document.getElementById('brand-modal-title').textContent = 'Add Sack Brand';
+  document.getElementById('b-name').value     = '';
+  document.getElementById('b-design').value   = '';
+  document.getElementById('b-capacity').value = '50';
+  document.getElementById('b-cost').value     = '0';
+  document.getElementById('b-reorder').value  = '100';
+  document.getElementById('b-desc').value     = '';
+  document.getElementById('brand-save-btn').innerHTML =
+    '<i class="bi bi-check-lg me-1"></i>Save Brand';
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-brand')).show();
+  setTimeout(() => document.getElementById('b-name').focus(), 300);
+}
+
+async function openEditModal(id) {
+  try {
+    const b = await apiFetch('/sacks/brands/' + id);
+    editingId = id;
+    document.getElementById('brand-modal-title').textContent = 'Edit Brand';
+    document.getElementById('b-name').value     = b.name;
+    document.getElementById('b-design').value   = b.design_code || '';
+    document.getElementById('b-capacity').value = b.capacity_kg;
+    document.getElementById('b-cost').value     = b.cost_per_sack;
+    document.getElementById('b-reorder').value  = b.reorder_point;
+    document.getElementById('b-desc').value     = b.description || '';
+    document.getElementById('brand-save-btn').innerHTML =
+      '<i class="bi bi-check-lg me-1"></i>Update Brand';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-brand')).show();
+  } catch (e) {}
+}
+
+async function saveBrand() {
+  const name     = document.getElementById('b-name').value.trim();
+  const design   = document.getElementById('b-design').value.trim();
+  const capacity = parseFloat(document.getElementById('b-capacity').value) || 50;
+  const cost     = parseFloat(document.getElementById('b-cost').value)     || 0;
+  const reorder  = parseInt(document.getElementById('b-reorder').value)    || 100;
+  const desc     = document.getElementById('b-desc').value.trim();
+
+  if (!name) { showToast('Brand name is required', 'error'); return; }
+  if (capacity <= 0) { showToast('Capacity must be greater than 0', 'error'); return; }
+
+  const btn = document.getElementById('brand-save-btn');
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+  btn.disabled  = true;
+
+  try {
+    const body = { name, description: desc||null, design_code: design||null, capacity_kg: capacity, cost_per_sack: cost, reorder_point: reorder };
+    if (editingId) {
+      await apiFetch('/sacks/brands/' + editingId, { method:'PUT', body: JSON.stringify(body) });
+      showToast(`✓ "${name}" updated`);
+    } else {
+      await apiFetch('/sacks/brands', { method:'POST', body: JSON.stringify(body) });
+      showToast(`✓ "${name}" added`);
+    }
+    closeModal('modal-brand');
+    await loadAll();
+  } catch (e) {
+  } finally {
+    btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>' + (editingId ? 'Update' : 'Save') + ' Brand';
+    btn.disabled  = false;
+  }
+}
+
+// ══════════════════════════
+// ADJUST / RECEIVE MODAL
+// ══════════════════════════
+function refreshAdjBrandSelect() {
+  const sel = document.getElementById('adj-brand');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Select Brand —</option>';
+  brands.forEach(b => sel.innerHTML += `<option value="${b.id}" data-stock="${b.current_stock}">${b.name} (${fmt(b.current_stock)} sacks)</option>`);
+  if (cur) sel.value = cur;
+}
+
+function openAdjustModal(preselect = null) {
+  document.getElementById('adj-qty').value   = '';
+  document.getElementById('adj-notes').value = '';
+  document.getElementById('adj-type').value  = 'Received';
+  document.getElementById('adj-current').textContent = '—';
+  document.getElementById('adj-change').textContent  = '—';
+  document.getElementById('adj-new').textContent     = '—';
+  if (preselect) document.getElementById('adj-brand').value = preselect;
+  onAdjTypeChange();
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-adjust')).show();
+}
+
+function quickReceive(brandId) {
+  openAdjustModal(brandId);
+  document.getElementById('adj-type').value = 'Received';
+  onAdjBrandChange();
+}
+
+function onAdjTypeChange() {
+  const type = document.getElementById('adj-type').value;
+  const outTypes = ['Issued','Damaged','Lost'];
+  const hint = document.getElementById('adj-qty-hint');
+  hint.textContent = outTypes.includes(type) ? 'Number of sacks to deduct' : 'Number of sacks to add';
+  updateAdjPreview();
+}
+
+function onAdjBrandChange() {
+  updateAdjPreview();
+}
+
+function updateAdjPreview() {
+  const sel    = document.getElementById('adj-brand');
+  const opt    = sel.options[sel.selectedIndex];
+  const stock  = opt ? parseInt(opt.dataset.stock || 0) : 0;
+  const qty    = parseInt(document.getElementById('adj-qty').value) || 0;
+  const type   = document.getElementById('adj-type').value;
+  const outTypes = ['Issued','Damaged','Lost'];
+  const signed = outTypes.includes(type) ? -qty : qty;
+  const newStock = Math.max(0, stock + signed);
+
+  document.getElementById('adj-current').textContent = fmt(stock) + ' sacks';
+  document.getElementById('adj-change').textContent  = (signed >= 0 ? '+' : '') + fmt(signed) + ' sacks';
+  document.getElementById('adj-change').style.color  = signed >= 0 ? '#1e8449' : '#dc3545';
+  document.getElementById('adj-new').textContent     = fmt(newStock) + ' sacks';
+}
+
+// Wire up live preview
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('adj-brand').addEventListener('change', onAdjBrandChange);
+  document.getElementById('adj-qty').addEventListener('input', updateAdjPreview);
+  document.getElementById('adj-type').addEventListener('change', onAdjTypeChange);
+});
+
+async function saveAdjustment() {
+  const brandId = parseInt(document.getElementById('adj-brand').value);
+  const type    = document.getElementById('adj-type').value;
+  const qty     = parseInt(document.getElementById('adj-qty').value) || 0;
+  const notes   = document.getElementById('adj-notes').value.trim();
+
+  if (!brandId) { showToast('Select a sack brand', 'error'); return; }
+  if (qty <= 0)  { showToast('Quantity must be greater than 0', 'error'); return; }
+
+  const btn = document.getElementById('adj-save-btn');
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+  btn.disabled  = true;
+
+  const outTypes  = ['Issued','Damaged','Lost'];
+  const signedQty = outTypes.includes(type) ? -qty : qty;
+
+  try {
+    if (type === 'Received') {
+      await apiFetch(`/sacks/brands/${brandId}/receive`, {
+        method: 'POST',
+        body: JSON.stringify({ sack_brand_id: brandId, quantity: qty, notes: notes||null })
+      });
+    } else {
+      await apiFetch(`/sacks/brands/${brandId}/adjust`, {
+        method: 'POST',
+        body: JSON.stringify({ sack_brand_id: brandId, quantity: signedQty, transaction_type: type, notes: notes||null })
+      });
+    }
+    showToast(`✓ ${type} recorded — ${qty} sacks`);
+    closeModal('modal-adjust');
+    await loadAll();
+  } catch (e) {
+  } finally {
+    btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>Record Movement';
+    btn.disabled  = false;
+  }
+}
+
+// ══════════════════════════
+// DETAIL MODAL
+// ══════════════════════════
+async function viewDetail(id) {
+  document.getElementById('detail-body').innerHTML =
+    '<div class="text-center py-4"><div class="spinner-border text-success"></div></div>';
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-detail')).show();
+  try {
+    const b = await apiFetch('/sacks/brands/' + id);
+    document.getElementById('detail-title').textContent = b.name;
+    const txTypes = {
+      'Received':  {cls:'tx-in',  sign:'+'},
+      'Returned':  {cls:'tx-in',  sign:'+'},
+      'Issued':    {cls:'tx-out', sign:''},
+      'Damaged':   {cls:'tx-out', sign:''},
+      'Lost':      {cls:'tx-out', sign:''},
+      'Adjustment':{cls:'', sign:''},
+    };
+
+    document.getElementById('detail-body').innerHTML = `
+      <div class="row g-3 mb-3">
+        ${[
+          ['Brand Name',    b.name],
+          ['Design Code',   b.design_code || '—'],
+          ['Capacity',      b.capacity_kg + ' kg/sack'],
+          ['Cost/Sack',     fmtP(b.cost_per_sack)],
+          ['Current Stock', fmt(b.current_stock) + ' sacks'],
+          ['Reorder Point', fmt(b.reorder_point) + ' sacks'],
+        ].map(([k,v]) => `
+          <div class="col-6">
+            <div class="text-muted font-mono" style="font-size:10px;text-transform:uppercase">${k}</div>
+            <div class="fw-700" style="font-size:14px">${v}</div>
+          </div>`).join('')}
+      </div>
+      ${b.description ? `<p class="text-muted small mb-3">${b.description}</p>` : ''}
+      <div class="form-section-label mb-3">Transaction History</div>
+      ${(b.transactions||[]).length === 0
+        ? '<div class="text-center py-3 text-muted font-mono" style="font-size:12px">No transactions yet</div>'
+        : (b.transactions||[]).map(tx => {
+            const t = txTypes[tx.transaction_type] || {cls:'', sign:''};
+            const sign = tx.quantity > 0 ? '+' : '';
+            return `<div class="tx-row">
+              <span style="font-size:12px;font-family:var(--font-mono);color:#adb5bd">${fmtDT(tx.created_at)}</span>
+              <span style="font-size:13px">${tx.transaction_type}</span>
+              <span class="${t.cls} font-mono fw-700">${sign}${fmt(tx.quantity)}</span>
+              <span class="font-mono text-muted" style="font-size:11px">${fmt(tx.quantity_before)} → ${fmt(tx.quantity_after)}</span>
+              <span class="text-muted" style="font-size:11px">${tx.notes||''}</span>
+            </div>`;
+          }).join('')}`;
+  } catch (e) {
+    document.getElementById('detail-body').innerHTML =
+      '<div class="text-center py-4 text-danger">Failed to load details</div>';
+  }
+}
+
+// ══════════════════════════
+// MODAL HELPER
+// ══════════════════════════
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const m = bootstrap.Modal.getInstance(el);
+  if (m) m.hide();
+}
+
+// ══════════════════════════
+// INIT
+// ══════════════════════════
+runConverter();
+loadAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Milling — Rice Mill ERP</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css"/>
+<link rel="stylesheet" href="theme.css"/>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">🌾</div>
+    <div><div class="brand-name">Rice Mill ERP</div><div class="brand-sub">Management System</div></div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a class="nav-link-item" href="index.html"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a class="nav-link-item" href="inventory.html"><i class="bi bi-boxes"></i> Inventory</a>
+    <a class="nav-link-item" href="inventory_aging.html"><i class="bi bi-clock-history"></i> Inventory Aging</a>
+    <a class="nav-link-item" href="palay_buying.html"><i class="bi bi-basket3-fill"></i> Palay Buying</a>
+    <a class="nav-link-item active" href="milling.html"><i class="bi bi-gear-wide-connected"></i> Milling</a>
+    <div class="nav-section-label mt-2">Commerce</div>
+    <a class="nav-link-item" href="sales.html"><i class="bi bi-cart-fill"></i> Sales</a>
+    <div class="nav-section-label mt-2">Master Data</div>
+    <a class="nav-link-item" href="item_master.html"><i class="bi bi-card-list"></i> Item Master</a>
+    <a class="nav-link-item" href="item_categories.html"><i class="bi bi-tag-fill"></i> Item Categories</a>
+    <a class="nav-link-item" href="palay_varieties.html"><i class="bi bi-flower1"></i> Palay Varieties</a>
+    <a class="nav-link-item" href="sack_brands.html"><i class="bi bi-bag-fill"></i> Sack Brands</a>
+    <a class="nav-link-item" href="business_partners.html"><i class="bi bi-people-fill"></i> Business Partners</a>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-avatar">A</div>
+    <div><div class="user-name">Administrator</div><div class="user-role">Admin</div></div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main-wrapper">
+  <div class="top-header">
+    <div class="page-title">Milling <span class="text-muted">/ Jobs</span></div>
+    <button class="btn btn-outline-secondary btn-sm" onclick="openMachinesModal()">
+      <i class="bi bi-gear me-1"></i>Machines
+    </button>
+    <button class="btn btn-success btn-sm" onclick="openNewJobModal()">
+      <i class="bi bi-plus-lg me-1"></i>New Milling Job
+    </button>
+  </div>
+
+  <div class="main-content">
+
+    <!-- STAT CARDS -->
+    <div class="row g-3">
+      <div class="col-3">
+        <div class="stat-card accent-purple">
+          <div class="stat-label">Total Jobs</div>
+          <div class="stat-value" id="stat-total">—</div>
+          <div class="stat-sub">All time</div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="stat-card accent-green">
+          <div class="stat-label">This Month</div>
+          <div class="stat-value" id="stat-month">—</div>
+          <div class="stat-sub" id="stat-month-kg">— kg milled</div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="stat-card accent-blue">
+          <div class="stat-label">Avg Recovery</div>
+          <div class="stat-value" id="stat-recovery">—</div>
+          <div class="stat-sub">Milling efficiency</div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="stat-card accent-orange">
+          <div class="stat-label">Today</div>
+          <div class="stat-value" id="stat-today">—</div>
+          <div class="stat-sub" id="stat-today-kg">— kg today</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILTER BAR -->
+    <div class="filter-bar">
+      <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input class="form-control form-control-sm" type="text"
+               placeholder="Search job #, machine..." oninput="debounceSearch(this.value)"/>
+      </div>
+      <select class="form-select form-select-sm" style="width:160px"
+              id="filter-status" onchange="applyFilters()">
+        <option value="">All Status</option>
+        <option value="Completed">Completed</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Cancelled">Cancelled</option>
+      </select>
+      <select class="form-select form-select-sm" style="width:160px"
+              id="filter-machine" onchange="applyFilters()">
+        <option value="">All Machines</option>
+      </select>
+      <input class="form-control form-control-sm" type="date" style="width:150px"
+             id="filter-date-from" onchange="applyFilters()" title="Date From"/>
+      <input class="form-control form-control-sm" type="date" style="width:150px"
+             id="filter-date-to" onchange="applyFilters()" title="Date To"/>
+      <button class="btn btn-outline-secondary btn-sm" onclick="clearFilters()">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <!-- TABLE -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <span class="erp-card-title">
+          <i class="bi bi-gear-wide-connected me-2 text-purple" style="color:#6f42c1"></i>Milling Jobs
+        </span>
+        <span class="badge bg-secondary font-mono" id="job-count">—</span>
+      </div>
+      <div class="erp-card-body">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th>Job #</th>
+              <th>Date</th>
+              <th>Machine</th>
+              <th>Palay Input</th>
+              <th class="text-end">Input (kg)</th>
+              <th class="text-end">Output (kg)</th>
+              <th class="text-end">Recovery %</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            <tr><td colspan="9">
+              <div class="empty-state">
+                <i class="bi bi-hourglass-split d-block"></i>
+                <h6 class="mt-2">Loading...</h6>
+              </div>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="erp-pagination">
+        <span id="page-info" class="text-muted">—</span>
+        <div class="page-btns" id="page-btns"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MODAL: NEW MILLING JOB
+══════════════════════════════════════ -->
+<div class="modal fade" id="modal-new-job" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-gear-wide-connected me-2 text-success"></i>New Milling Job</h5>
+        <button type="button" class="btn-close" onclick="closeModal('modal-new-job')"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+
+          <!-- ── JOB DETAILS ── -->
+          <div class="col-12"><div class="form-section-label">Job Details</div></div>
+          <div class="col-4">
+            <label class="form-label">Job Date <span class="req">*</span></label>
+            <input class="form-control" type="date" id="f-date"/>
+          </div>
+          <div class="col-4">
+            <label class="form-label">Machine</label>
+            <div class="d-flex gap-2">
+              <select class="form-select" id="f-machine">
+                <option value="">— Select Machine —</option>
+              </select>
+              <button class="btn btn-outline-secondary btn-sm px-2" title="Manage Machines"
+                      onclick="closeModal('modal-new-job');openMachinesModal()">
+                <i class="bi bi-gear"></i>
+              </button>
+            </div>
+          </div>
+          <div class="col-4">
+            <label class="form-label">Notes</label>
+            <input class="form-control" type="text" id="f-notes" placeholder="Optional"/>
+          </div>
+
+          <!-- ── PALAY INPUT ── -->
+          <div class="col-12"><div class="form-section-label">Palay Input</div></div>
+          <div class="col-5">
+            <label class="form-label">Palay Item <span class="req">*</span></label>
+            <select class="form-select" id="f-palay" onchange="onPalayChange()">
+              <option value="">— Select Palay Item —</option>
+            </select>
+          </div>
+          <div class="col-4">
+            <label class="form-label">Source Warehouse <span class="req">*</span></label>
+            <select class="form-select" id="f-src-wh" onchange="onPalayChange()">
+              <option value="">— Select Warehouse —</option>
+            </select>
+          </div>
+          <div class="col-3">
+            <label class="form-label">Available Stock</label>
+            <input class="form-control font-mono text-center" type="text"
+                   id="f-available" readonly value="—"
+                   style="background:#f8f9fa;font-weight:700"/>
+          </div>
+          <div class="col-4">
+            <label class="form-label">Input Quantity (kg) <span class="req">*</span></label>
+            <input class="form-control" type="number" step="0.01" id="f-input-kg"
+                   placeholder="0.00" oninput="computeSummary()"/>
+          </div>
+          <div class="col-4">
+            <label class="form-label">Palay Variety</label>
+            <select class="form-select" id="f-variety">
+              <option value="">— Select Variety —</option>
+            </select>
+          </div>
+
+          <!-- ── MILLING OUTPUTS ── -->
+          <div class="col-12"><div class="form-section-label">Milling Outputs</div></div>
+          <div class="col-12">
+            <div class="output-lines">
+              <div class="output-line-head">
+                <span>Output Item</span>
+                <span>Destination Warehouse</span>
+                <span class="text-end">Quantity (kg)</span>
+                <span></span>
+              </div>
+              <div id="output-lines-body"></div>
+              <div class="add-output-row" onclick="addOutputLine()">
+                <i class="bi bi-plus-circle me-2"></i>Add Output Line
+              </div>
+            </div>
+          </div>
+
+          <!-- ── SUMMARY BAR ── -->
+          <div class="col-12">
+            <div class="p-3 rounded-3 border" style="background:#f8f9fa">
+              <div class="d-flex align-items-center gap-4 mb-2">
+                <div class="text-center">
+                  <div class="text-muted font-mono" style="font-size:11px;margin-bottom:3px">PALAY INPUT</div>
+                  <div class="fw-700 font-mono" style="font-size:15px" id="sum-input">0.00 kg</div>
+                </div>
+                <i class="bi bi-arrow-right text-muted fs-5"></i>
+                <div class="text-center">
+                  <div class="text-muted font-mono" style="font-size:11px;margin-bottom:3px">TOTAL OUTPUT</div>
+                  <div class="fw-700 font-mono" style="font-size:15px" id="sum-output">0.00 kg</div>
+                </div>
+                <i class="bi bi-arrow-right text-muted fs-5"></i>
+                <div class="text-center">
+                  <div class="text-muted font-mono" style="font-size:11px;margin-bottom:3px">RECOVERY RATE</div>
+                  <div class="fw-700 font-mono text-success" style="font-size:18px" id="sum-recovery">0%</div>
+                </div>
+                <div class="flex-grow-1">
+                  <div class="text-muted font-mono" style="font-size:11px;margin-bottom:5px">RECOVERY PROGRESS</div>
+                  <div style="height:10px;background:#e9ecef;border-radius:5px;overflow:hidden">
+                    <div id="sum-bar" style="height:100%;width:0%;background:#1e8449;border-radius:5px;transition:width .3s"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="text-muted font-mono" style="font-size:11px" id="sum-note"></div>
+            </div>
+          </div>
+
+        </div><!-- /row -->
+      </div><!-- /modal-body -->
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" onclick="closeModal('modal-new-job')">Cancel</button>
+        <button class="btn btn-success" id="save-btn" onclick="saveJob()">
+          <i class="bi bi-check-lg me-1"></i>Record Milling Job
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MODAL: VIEW JOB
+══════════════════════════════════════ -->
+<div class="modal fade" id="modal-view" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="view-title">Milling Job Detail</h5>
+        <button type="button" class="btn-close" onclick="closeModal('modal-view')"></button>
+      </div>
+      <div class="modal-body" id="view-body">
+        <div class="text-center py-4 text-muted">Loading...</div>
+      </div>
+      <div class="modal-footer" id="view-footer">
+        <button class="btn btn-outline-secondary" onclick="closeModal('modal-view')">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MODAL: MACHINES
+══════════════════════════════════════ -->
+<div class="modal fade" id="modal-machines" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:500px">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-gear me-2 text-success"></i>Manage Machines</h5>
+        <button type="button" class="btn-close" onclick="closeModal('modal-machines')"></button>
+      </div>
+      <div class="modal-body">
+        <!-- Add machine form -->
+        <div class="p-3 rounded-3 border mb-3" style="background:#f8fffe">
+          <div class="form-section-label mb-3">Add New Machine</div>
+          <div class="row g-2">
+            <div class="col-5">
+              <label class="form-label">Machine Name <span class="req">*</span></label>
+              <input class="form-control" type="text" id="mc-name" placeholder="e.g. Huller #1"/>
+            </div>
+            <div class="col-5">
+              <label class="form-label">Description</label>
+              <input class="form-control" type="text" id="mc-desc" placeholder="Optional"/>
+            </div>
+            <div class="col-2 d-flex align-items-end">
+              <button class="btn btn-success w-100" onclick="saveMachine()">
+                <i class="bi bi-plus-lg"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        <!-- Machine list -->
+        <div id="machines-list">
+          <div class="text-center py-3 text-muted font-mono" style="font-size:12px">Loading...</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" onclick="closeModal('modal-machines')">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const API = 'http://localhost:8000/api';
+
+// ── State ──
+let allJobs      = [];
+let machines     = [];
+let palayItems   = [];
+let outputItems  = [];
+let warehouses   = [];
+let varieties    = [];
+let outputCount  = 0;
+let currentPage  = 1;
+let totalRecords = 0;
+let searchQuery  = '';
+let searchTimer  = null;
+const PAGE_SIZE  = 20;
+
+// ══════════════════════════
+// API / TOAST
+// ══════════════════════════
+async function apiFetch(path, opts = {}) {
+  try {
+    const res = await fetch(API + path, {
+      headers: { 'Content-Type': 'application/json' }, ...opts
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(err.detail || 'Request failed');
+    }
+    return res.json();
+  } catch (e) {
+    showToast(e.message.includes('fetch') ? 'Cannot connect to backend' : e.message, 'error');
+    throw e;
+  }
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.createElement('div');
+  const err = type === 'error';
+  t.style.cssText = `position:fixed;bottom:24px;right:24px;z-index:9999;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.1);animation:fadeUp .3s ease;display:flex;align-items:center;gap:8px;background:${err?'#fef2f2':'#f0fdf4'};color:${err?'#dc2626':'#15803d'};border:1px solid ${err?'#fecaca':'#bbf7d0'}`;
+  t.innerHTML = `<i class="bi ${err ? 'bi-x-circle-fill' : 'bi-check-circle-fill'}"></i>${msg}`;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+
+function fmt(n) {
+  return (n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtDate(d) {
+  if (!d) return '—';
+  return new Date(d + 'T00:00:00').toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+// ══════════════════════════
+// LOAD DROPDOWNS
+// ══════════════════════════
+async function loadDropdowns() {
+  try {
+    const [mcs, itemsRes, whs, vars] = await Promise.all([
+      apiFetch('/milling/machines/all'),
+      apiFetch('/items/'),
+      apiFetch('/warehouses/'),
+      apiFetch('/palay-buying/varieties/all').catch(() => []),
+    ]);
+
+    machines   = mcs;
+    warehouses = whs;
+    varieties  = vars;
+
+    const allItems = itemsRes.data || [];
+    palayItems  = allItems.filter(i => (i.category_name || '').toLowerCase().includes('raw'));
+    outputItems = allItems.filter(i => {
+      const c = (i.category_name || '').toLowerCase();
+      return c.includes('finish') || c.includes('by') || c.includes('pack');
+    });
+
+    // Machine select (modal)
+    const mcSel = document.getElementById('f-machine');
+    mcSel.innerHTML = '<option value="">— Select Machine —</option>';
+    machines.forEach(m => mcSel.innerHTML += `<option value="${m.id}">${m.name}</option>`);
+
+    // Machine filter (toolbar)
+    const mcFilter = document.getElementById('filter-machine');
+    mcFilter.innerHTML = '<option value="">All Machines</option>';
+    machines.forEach(m => mcFilter.innerHTML += `<option value="${m.id}">${m.name}</option>`);
+
+    // Palay dropdown
+    const pSel = document.getElementById('f-palay');
+    pSel.innerHTML = '<option value="">— Select Palay Item —</option>';
+    palayItems.forEach(i => pSel.innerHTML += `<option value="${i.id}">${i.item_code} — ${i.name}</option>`);
+
+    // Warehouses dropdown
+    const wSel = document.getElementById('f-src-wh');
+    wSel.innerHTML = '<option value="">— Select Warehouse —</option>';
+    warehouses.forEach(w => wSel.innerHTML += `<option value="${w.id}">${w.name}</option>`);
+
+    // Varieties dropdown
+    const vSel = document.getElementById('f-variety');
+    vSel.innerHTML = '<option value="">— Select Variety —</option>';
+    varieties.forEach(v => vSel.innerHTML += `<option value="${v.id}">${v.name}</option>`);
+
+  } catch (e) { /* shown by apiFetch */ }
+}
+
+// ══════════════════════════
+// LOAD STATS
+// ══════════════════════════
+async function loadStats() {
+  try {
+    const s = await apiFetch('/milling/stats/summary');
+    document.getElementById('stat-today').textContent    = s.today?.today_jobs ?? 0;
+    document.getElementById('stat-today-kg').textContent = fmt(s.today?.today_palay_kg) + ' kg today';
+    document.getElementById('stat-month').textContent    = s.month?.month_jobs ?? 0;
+    document.getElementById('stat-month-kg').textContent = fmt(s.month?.month_palay_kg) + ' kg milled';
+    document.getElementById('stat-recovery').textContent = (s.avg_recovery || 0).toFixed(1) + '%';
+  } catch (e) {}
+}
+
+async function loadTotalJobs() {
+  try {
+    const r = await apiFetch('/milling/?limit=1&offset=0');
+    document.getElementById('stat-total').textContent = r.total ?? 0;
+  } catch (e) {}
+}
+
+// ══════════════════════════
+// LOAD & RENDER JOBS
+// ══════════════════════════
+async function loadJobs() {
+  document.getElementById('table-body').innerHTML = `
+    <tr><td colspan="9">
+      <div class="empty-state">
+        <i class="bi bi-hourglass-split d-block" style="animation:spin 1s linear infinite"></i>
+        <h6 class="mt-2">Loading jobs...</h6>
+      </div>
+    </td></tr>`;
+
+  const p = new URLSearchParams();
+  if (searchQuery) p.append('search', searchQuery);
+  const mc = document.getElementById('filter-machine').value;
+  const st = document.getElementById('filter-status').value;
+  const df = document.getElementById('filter-date-from').value;
+  const dt = document.getElementById('filter-date-to').value;
+  if (mc) p.append('machine_id', mc);
+  if (st) p.append('status', st);
+  if (df) p.append('date_from', df);
+  if (dt) p.append('date_to', dt);
+  p.append('limit',  PAGE_SIZE);
+  p.append('offset', (currentPage - 1) * PAGE_SIZE);
+
+  try {
+    const result = await apiFetch('/milling/?' + p.toString());
+    allJobs      = result.data || [];
+    totalRecords = result.total || 0;
+    renderTable();
+    renderPagination();
+  } catch (e) {
+    document.getElementById('table-body').innerHTML = `
+      <tr><td colspan="9">
+        <div class="empty-state">
+          <i class="bi bi-wifi-off d-block text-danger"></i>
+          <h6 class="mt-2">Could not load milling jobs</h6>
+          <small class="font-mono">Make sure the backend is running on port 8000</small>
+        </div>
+      </td></tr>`;
+  }
+}
+
+function statusBadge(status) {
+  if (status === 'Completed')  return 'erp-badge bg-success-subtle';
+  if (status === 'In Progress')return 'erp-badge bg-warning-subtle';
+  if (status === 'Cancelled')  return 'erp-badge bg-danger-subtle';
+  return 'erp-badge bg-secondary-subtle';
+}
+
+function renderTable() {
+  document.getElementById('job-count').textContent =
+    totalRecords + ' job' + (totalRecords !== 1 ? 's' : '');
+
+  const body = document.getElementById('table-body');
+  if (!allJobs.length) {
+    body.innerHTML = `
+      <tr><td colspan="9">
+        <div class="empty-state">
+          <i class="bi bi-gear-wide-connected d-block"></i>
+          <h6 class="mt-2">No milling jobs found</h6>
+          <small class="font-mono">Click "+ New Milling Job" to record your first job</small>
+        </div>
+      </td></tr>`;
+    return;
+  }
+
+  body.innerHTML = allJobs.map(j => {
+    const rr       = j.recovery_rate || 0;
+    const barColor = rr >= 65 ? '#1e8449' : rr >= 50 ? '#fd7e14' : '#dc3545';
+    const isCancelled = j.status === 'Cancelled';
+
+    return `
+      <tr style="opacity:${isCancelled ? 0.55 : 1}">
+        <td><span class="job-pill">${j.job_number}</span></td>
+        <td class="font-mono text-muted" style="font-size:12px">${fmtDate(j.job_date)}</td>
+        <td class="text-muted" style="font-size:13px">${j.machine_name || '—'}</td>
+        <td>
+          <div class="fw-600">${j.palay_item_name || '—'}</div>
+          ${j.variety_name ? `<div class="text-muted font-mono" style="font-size:11px">${j.variety_name}</div>` : ''}
+        </td>
+        <td class="text-end font-mono">${fmt(j.palay_input_kg)}</td>
+        <td class="text-end font-mono text-success">${fmt(j.total_output_kg)}</td>
+        <td class="text-end">
+          <div class="d-flex align-items-center justify-content-end gap-2">
+            <div style="width:60px;height:7px;background:#e9ecef;border-radius:4px;overflow:hidden">
+              <div style="height:100%;width:${Math.min(100,rr)}%;background:${barColor};border-radius:4px"></div>
+            </div>
+            <span class="font-mono fw-700" style="font-size:13px;color:${barColor}">${rr.toFixed(1)}%</span>
+          </div>
+        </td>
+        <td><span class="${statusBadge(j.status)}">${j.status}</span></td>
+        <td>
+          <div class="row-actions">
+            <button class="action-btn btn-view" title="View Details" onclick="viewJob(${j.id})">
+              <i class="bi bi-eye-fill"></i>
+            </button>
+            ${!isCancelled ? `
+            <button class="action-btn btn-del" title="Cancel Job"
+                    onclick="cancelJob(${j.id},'${j.job_number}')">
+              <i class="bi bi-slash-circle"></i>
+            </button>` : ''}
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+// ══════════════════════════
+// PAGINATION
+// ══════════════════════════
+function renderPagination() {
+  const tp    = Math.ceil(totalRecords / PAGE_SIZE);
+  const start = (currentPage - 1) * PAGE_SIZE + 1;
+  const end   = Math.min(currentPage * PAGE_SIZE, totalRecords);
+  document.getElementById('page-info').textContent =
+    totalRecords === 0 ? 'No records' : `Showing ${start}–${end} of ${totalRecords}`;
+
+  const c = document.getElementById('page-btns');
+  if (tp <= 1) { c.innerHTML = ''; return; }
+  let html = `<button class="page-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹</button>`;
+  for (let i = 1; i <= tp; i++)
+    html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+  html += `<button class="page-btn" onclick="goPage(${currentPage+1})" ${currentPage===tp?'disabled':''}>›</button>`;
+  c.innerHTML = html;
+}
+
+function goPage(p) {
+  const tp = Math.ceil(totalRecords / PAGE_SIZE);
+  if (p < 1 || p > tp) return;
+  currentPage = p;
+  loadJobs();
+}
+
+// ══════════════════════════
+// NEW JOB MODAL
+// ══════════════════════════
+function openNewJobModal() {
+  // Reset form
+  outputCount = 0;
+  document.getElementById('output-lines-body').innerHTML = '';
+  document.getElementById('f-date').value     = new Date().toISOString().split('T')[0];
+  document.getElementById('f-machine').value  = '';
+  document.getElementById('f-notes').value    = '';
+  document.getElementById('f-palay').value    = '';
+  document.getElementById('f-src-wh').value   = '';
+  document.getElementById('f-variety').value  = '';
+  document.getElementById('f-input-kg').value = '';
+  document.getElementById('f-available').value = '—';
+  document.getElementById('f-available').style.color = '#adb5bd';
+
+  // Reset summary
+  document.getElementById('sum-input').textContent    = '0.00 kg';
+  document.getElementById('sum-output').textContent   = '0.00 kg';
+  document.getElementById('sum-recovery').textContent = '0%';
+  document.getElementById('sum-bar').style.width      = '0%';
+  document.getElementById('sum-note').textContent     = '';
+
+  // Add default output lines
+  addOutputLine();
+  addOutputLine();
+  addOutputLine();
+
+  document.getElementById('save-btn').innerHTML =
+    '<i class="bi bi-check-lg me-1"></i>Record Milling Job';
+
+  bootstrap.Modal.getOrCreateInstance(
+    document.getElementById('modal-new-job')
+  ).show();
+}
+
+// ══════════════════════════
+// PALAY CHANGE → check stock
+// ══════════════════════════
+async function onPalayChange() {
+  const itemId = document.getElementById('f-palay').value;
+  const whId   = document.getElementById('f-src-wh').value;
+  const el     = document.getElementById('f-available');
+
+  if (!itemId || !whId) {
+    el.value = '—';
+    el.style.color = '#adb5bd';
+    return;
+  }
+
+  try {
+    const item  = await apiFetch('/items/' + itemId);
+    const stock = (item.stock_per_warehouse || []).find(s => s.warehouse_id === parseInt(whId));
+    const qty   = stock ? stock.quantity : 0;
+    el.value    = fmt(qty) + ' kg';
+    el.style.color = qty > 0 ? '#1e8449' : '#dc3545';
+  } catch (e) {
+    el.value = '—';
+    el.style.color = '#adb5bd';
+  }
+}
+
+// ══════════════════════════
+// OUTPUT LINES
+// ══════════════════════════
+function addOutputLine() {
+  outputCount++;
+  const id  = outputCount;
+  const row = document.createElement('div');
+  row.className = 'output-line-row';
+  row.id = 'out-' + id;
+
+  const itemOpts = outputItems.map(i =>
+    `<option value="${i.id}">${i.item_code} — ${i.name}${i.rice_grade ? ' (' + i.rice_grade + ')' : ''}</option>`
+  ).join('');
+
+  const whOpts = warehouses.map(w =>
+    `<option value="${w.id}">${w.name}</option>`
+  ).join('');
+
+  row.innerHTML = `
+    <select class="form-select form-select-sm" id="out-item-${id}">
+      <option value="">— Select Output Item —</option>
+      ${itemOpts}
+    </select>
+    <select class="form-select form-select-sm" id="out-wh-${id}">
+      <option value="">— Select Warehouse —</option>
+      ${whOpts}
+    </select>
+    <input class="form-control form-control-sm text-end font-mono" type="number"
+           step="0.01" placeholder="0.00" id="out-kg-${id}" oninput="computeSummary()"/>
+    <button class="btn btn-sm btn-outline-danger px-2" onclick="removeOutputLine(${id})"
+            title="Remove">
+      <i class="bi bi-trash3-fill" style="font-size:11px"></i>
+    </button>`;
+
+  document.getElementById('output-lines-body').appendChild(row);
+}
+
+function removeOutputLine(id) {
+  const el = document.getElementById('out-' + id);
+  if (el) el.remove();
+  computeSummary();
+}
+
+function computeSummary() {
+  const inputKg = parseFloat(document.getElementById('f-input-kg').value) || 0;
+  let totalOut  = 0;
+
+  document.querySelectorAll('.output-line-row').forEach(row => {
+    const id = row.id.replace('out-', '');
+    totalOut += parseFloat(document.getElementById('out-kg-' + id)?.value) || 0;
+  });
+
+  const recovery = inputKg > 0 ? (totalOut / inputKg * 100) : 0;
+  const barColor = recovery >= 65 ? '#1e8449' : recovery >= 50 ? '#fd7e14' : '#dc3545';
+  const waste    = inputKg - totalOut;
+
+  document.getElementById('sum-input').textContent    = fmt(inputKg) + ' kg';
+  document.getElementById('sum-output').textContent   = fmt(totalOut) + ' kg';
+  document.getElementById('sum-recovery').textContent = recovery.toFixed(1) + '%';
+  document.getElementById('sum-recovery').style.color = barColor;
+  document.getElementById('sum-bar').style.width      = Math.min(100, recovery) + '%';
+  document.getElementById('sum-bar').style.background = barColor;
+
+  if (inputKg > 0) {
+    document.getElementById('sum-note').textContent =
+      `Waste / Loss: ${fmt(Math.max(0, waste))} kg`;
+  } else {
+    document.getElementById('sum-note').textContent = '';
+  }
+}
+
+function getOutputLines() {
+  const outputs = [];
+  document.querySelectorAll('.output-line-row').forEach(row => {
+    const id     = row.id.replace('out-', '');
+    const itemId = parseInt(document.getElementById('out-item-' + id)?.value);
+    const whId   = parseInt(document.getElementById('out-wh-' + id)?.value);
+    const kg     = parseFloat(document.getElementById('out-kg-' + id)?.value) || 0;
+    if (itemId && whId && kg > 0)
+      outputs.push({ item_id: itemId, warehouse_id: whId, output_kg: kg });
+  });
+  return outputs;
+}
+
+// ══════════════════════════
+// SAVE JOB
+// ══════════════════════════
+async function saveJob() {
+  const date      = document.getElementById('f-date').value;
+  const machineId = document.getElementById('f-machine').value;
+  const palayId   = document.getElementById('f-palay').value;
+  const srcWhId   = document.getElementById('f-src-wh').value;
+  const varietyId = document.getElementById('f-variety').value;
+  const inputKg   = parseFloat(document.getElementById('f-input-kg').value) || 0;
+  const notes     = document.getElementById('f-notes').value.trim();
+  const outputs   = getOutputLines();
+
+  // Validate
+  if (!date)          { showToast('Job date is required', 'error'); return; }
+  if (!palayId)       { showToast('Palay item is required', 'error'); return; }
+  if (!srcWhId)       { showToast('Source warehouse is required', 'error'); return; }
+  if (inputKg <= 0)   { showToast('Input quantity must be greater than 0', 'error'); return; }
+  if (!outputs.length){ showToast('Add at least one output line with item, warehouse, and quantity', 'error'); return; }
+
+  const btn = document.getElementById('save-btn');
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+  btn.disabled  = true;
+
+  try {
+    const result = await apiFetch('/milling/', {
+      method: 'POST',
+      body: JSON.stringify({
+        job_date:           date,
+        machine_id:         machineId ? parseInt(machineId) : null,
+        palay_item_id:      parseInt(palayId),
+        palay_warehouse_id: parseInt(srcWhId),
+        variety_id:         varietyId ? parseInt(varietyId) : null,
+        palay_input_kg:     inputKg,
+        notes:              notes || null,
+        outputs,
+      })
+    });
+
+    showToast(`✓ ${result.job_number} recorded — ${result.total_outputs} output(s) added to inventory`);
+    closeModal('modal-new-job');
+    await refresh();
+  } catch (e) {
+    /* shown by apiFetch */
+  } finally {
+    btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>Record Milling Job';
+    btn.disabled  = false;
+  }
+}
+
+// ══════════════════════════
+// VIEW JOB
+// ══════════════════════════
+async function viewJob(id) {
+  document.getElementById('view-body').innerHTML =
+    '<div class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm text-success me-2"></div>Loading...</div>';
+  document.getElementById('view-footer').innerHTML =
+    '<button class="btn btn-outline-secondary" onclick="closeModal(\'modal-view\')">Close</button>';
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-view')).show();
+
+  try {
+    const j        = await apiFetch('/milling/' + id);
+    const rr       = j.recovery_rate || 0;
+    const barColor = rr >= 65 ? '#1e8449' : rr >= 50 ? '#fd7e14' : '#dc3545';
+
+    document.getElementById('view-title').textContent = j.job_number;
+
+    const dr = (label, val) =>
+      `<div class="detail-row"><div class="detail-key">${label}</div><div class="detail-val">${val}</div></div>`;
+
+    let html = `
+      <div class="form-section-label mb-3">Job Information</div>
+      ${dr('Job Number', `<span class="job-pill">${j.job_number}</span>`)}
+      ${dr('Date', fmtDate(j.job_date))}
+      ${dr('Machine', j.machine_name || '—')}
+      ${dr('Status', `<span class="${statusBadge(j.status)}">${j.status}</span>`)}
+      ${j.notes ? dr('Notes', `<span class="text-muted">${j.notes}</span>`) : ''}
+
+      <div class="form-section-label mb-3 mt-4">Palay Input</div>
+      ${dr('Item', j.palay_item_name || '—')}
+      ${dr('Warehouse', j.palay_warehouse_name || '—')}
+      ${dr('Variety', j.variety_name || '—')}
+      ${dr('Input Weight', `<span class="fw-700 font-mono" style="font-size:16px;color:#1e8449">${fmt(j.palay_input_kg)} kg</span>`)}
+
+      <div class="form-section-label mb-3 mt-4">Milling Outputs</div>`;
+
+    (j.outputs || []).forEach(o => {
+      html += `
+        <div class="output-card">
+          <div>
+            <div class="fw-600">${o.item_name}${o.rice_grade ? ` <span class="erp-badge bg-success-subtle ms-1">${o.rice_grade}</span>` : ''}</div>
+            <div class="text-muted font-mono" style="font-size:12px">${o.warehouse_name || '—'}</div>
+          </div>
+          <div class="fw-700 font-mono text-success" style="font-size:15px">${fmt(o.output_kg)} kg</div>
+        </div>`;
+    });
+
+    const waste = j.palay_input_kg - j.total_output_kg;
+    html += `
+      <div class="form-section-label mb-3 mt-4">Summary</div>
+      ${dr('Total Palay Input', `<span class="font-mono fw-700">${fmt(j.palay_input_kg)} kg</span>`)}
+      ${dr('Total Output', `<span class="font-mono fw-700 text-success">${fmt(j.total_output_kg)} kg</span>`)}
+      ${dr('Waste / Loss', `<span class="font-mono fw-700 text-danger">${fmt(Math.max(0, waste))} kg</span>`)}
+      <div class="detail-row">
+        <div class="detail-key">Recovery Rate</div>
+        <div class="detail-val d-flex align-items-center gap-2">
+          <div style="width:80px;height:8px;background:#e9ecef;border-radius:4px;overflow:hidden">
+            <div style="height:100%;width:${Math.min(100,rr)}%;background:${barColor};border-radius:4px"></div>
+          </div>
+          <span class="fw-700 font-mono" style="color:${barColor};font-size:16px">${rr.toFixed(1)}%</span>
+        </div>
+      </div>`;
+
+    document.getElementById('view-body').innerHTML = html;
+
+    // Footer buttons
+    let footer = `<button class="btn btn-outline-secondary" onclick="closeModal('modal-view')">Close</button>`;
+    if (j.status !== 'Cancelled') {
+      footer += `<button class="btn btn-danger" onclick="closeModal('modal-view');cancelJob(${j.id},'${j.job_number}')">
+        <i class="bi bi-slash-circle me-1"></i>Cancel Job
+      </button>`;
+    }
+    document.getElementById('view-footer').innerHTML = footer;
+
+  } catch (e) {
+    document.getElementById('view-body').innerHTML =
+      '<div class="text-center py-4 text-danger">Failed to load job details</div>';
+  }
+}
+
+// ══════════════════════════
+// CANCEL JOB
+// ══════════════════════════
+async function cancelJob(id, jobNumber) {
+  if (!confirm(`Cancel milling job "${jobNumber}"?\n\nThis will:\n• Return palay back to inventory\n• Remove output products from inventory\n\nThis cannot be undone.`)) return;
+  try {
+    await apiFetch('/milling/' + id, { method: 'DELETE' });
+    showToast(`✓ ${jobNumber} cancelled — inventory reversed`);
+    await refresh();
+  } catch (e) {}
+}
+
+// ══════════════════════════
+// MACHINES MODAL
+// ══════════════════════════
+async function openMachinesModal() {
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-machines')).show();
+  await loadMachinesList();
+}
+
+async function loadMachinesList() {
+  const list = document.getElementById('machines-list');
+  list.innerHTML = '<div class="text-center py-3 text-muted font-mono" style="font-size:12px">Loading...</div>';
+  try {
+    machines = await apiFetch('/milling/machines/all');
+    if (!machines.length) {
+      list.innerHTML = '<div class="text-center py-4 text-muted font-mono" style="font-size:12px">No machines added yet.</div>';
+      return;
+    }
+    list.innerHTML = machines.map(m => `
+      <div class="d-flex align-items-center justify-content-between p-3 mb-2 rounded-3 border"
+           style="background:#f8f9fa">
+        <div>
+          <div class="fw-600"><i class="bi bi-gear me-2 text-success"></i>${m.name}</div>
+          <div class="text-muted font-mono" style="font-size:12px">
+            ${m.description ? m.description + ' · ' : ''}
+            ${m.total_jobs} job${m.total_jobs !== 1 ? 's' : ''} ·
+            ${fmt(m.total_palay_milled)} kg milled
+          </div>
+        </div>
+      </div>`).join('');
+
+    // Also refresh machine select in new job modal
+    const mcSel = document.getElementById('f-machine');
+    const currentVal = mcSel.value;
+    mcSel.innerHTML = '<option value="">— Select Machine —</option>';
+    machines.forEach(m => mcSel.innerHTML += `<option value="${m.id}">${m.name}</option>`);
+    mcSel.value = currentVal;
+
+    const mcFilter = document.getElementById('filter-machine');
+    const currentFilter = mcFilter.value;
+    mcFilter.innerHTML = '<option value="">All Machines</option>';
+    machines.forEach(m => mcFilter.innerHTML += `<option value="${m.id}">${m.name}</option>`);
+    mcFilter.value = currentFilter;
+
+  } catch (e) {}
+}
+
+async function saveMachine() {
+  const name = document.getElementById('mc-name').value.trim();
+  const desc = document.getElementById('mc-desc').value.trim();
+  if (!name) { showToast('Machine name is required', 'error'); return; }
+  try {
+    await apiFetch('/milling/machines/', {
+      method: 'POST',
+      body: JSON.stringify({ name, description: desc || null })
+    });
+    showToast(`✓ Machine "${name}" added`);
+    document.getElementById('mc-name').value = '';
+    document.getElementById('mc-desc').value = '';
+    await loadMachinesList();
+  } catch (e) {}
+}
+
+// ══════════════════════════
+// FILTERS
+// ══════════════════════════
+function debounceSearch(val) {
+  clearTimeout(searchTimer);
+  searchQuery = val;
+  searchTimer = setTimeout(() => { currentPage = 1; loadJobs(); }, 350);
+}
+
+function applyFilters() {
+  currentPage = 1;
+  loadJobs();
+}
+
+function clearFilters() {
+  document.getElementById('filter-machine').value    = '';
+  document.getElementById('filter-status').value     = '';
+  document.getElementById('filter-date-from').value  = '';
+  document.getElementById('filter-date-to').value    = '';
+  document.querySelector('.search-box input').value  = '';
+  searchQuery = '';
+  currentPage = 1;
+  loadJobs();
+}
+
+// ══════════════════════════
+// MODAL HELPER
+// ══════════════════════════
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const m = bootstrap.Modal.getInstance(el);
+  if (m) m.hide();
+}
+
+// ══════════════════════════
+// REFRESH ALL
+// ══════════════════════════
+async function refresh() {
+  await Promise.all([loadJobs(), loadStats(), loadTotalJobs()]);
+}
+
+// ══════════════════════════
+// INIT
+// ══════════════════════════
+(async function init() {
+  await loadDropdowns();
+  await refresh();
+})();
+</script>
+</body>
+</html>

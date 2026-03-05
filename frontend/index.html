@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Dashboard — Rice Mill ERP</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css"/>
+<link rel="stylesheet" href="theme.css"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>"/>
+<style>
+/* ── Customize Panel ── */
+.customize-panel {
+  position: fixed;
+  top: 0; right: -380px;
+  width: 360px;
+  height: 100vh;
+  background: #fff;
+  box-shadow: -4px 0 30px rgba(0,0,0,0.12);
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  transition: right 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+.customize-panel.open { right: 0; }
+.customize-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.35);
+  z-index: 1999;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.customize-overlay.open { opacity: 1; pointer-events: all; }
+
+.customize-header {
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid #e9ecef;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.customize-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #212529;
+}
+.customize-sub {
+  font-size: 11px;
+  color: #adb5bd;
+  font-family: var(--font-mono);
+  margin-top: 2px;
+}
+.customize-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 22px;
+}
+.customize-section {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #adb5bd;
+  font-family: var(--font-mono);
+  margin: 14px 0 8px;
+}
+.customize-section:first-child { margin-top: 0; }
+
+/* Widget toggle row */
+.widget-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid #e9ecef;
+  margin-bottom: 7px;
+  background: #fff;
+  cursor: pointer;
+  transition: all 0.15s;
+  user-select: none;
+}
+.widget-row:hover { border-color: #a9dfbf; background: #f8fffe; }
+.widget-row.enabled  { border-color: #a9dfbf; background: #f0fdf4; }
+.widget-row.disabled { opacity: 0.5; background: #f8f9fa; }
+
+.widget-icon {
+  width: 36px; height: 36px;
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.widget-info { flex: 1; min-width: 0; }
+.widget-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #212529;
+  line-height: 1.2;
+}
+.widget-desc {
+  font-size: 11px;
+  color: #adb5bd;
+  font-family: var(--font-mono);
+  margin-top: 2px;
+}
+
+/* Toggle switch */
+.toggle-switch {
+  position: relative;
+  width: 42px; height: 24px;
+  flex-shrink: 0;
+}
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute; inset: 0;
+  background: #dee2e6;
+  border-radius: 24px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  width: 18px; height: 18px;
+  left: 3px; top: 3px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+input:checked + .toggle-slider { background: #1e8449; }
+input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+/* Widget hidden state */
+.dashboard-widget {
+  transition: opacity 0.3s, transform 0.3s;
+}
+.dashboard-widget.widget-hidden {
+  display: none !important;
+}
+
+/* Disabled badge on hidden widgets - shown in customize panel only */
+.customize-footer {
+  padding: 14px 22px;
+  border-top: 1px solid #e9ecef;
+  display: flex;
+  gap: 8px;
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">🌾</div>
+    <div><div class="brand-name">Rice Mill ERP</div><div class="brand-sub">Management System</div></div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a class="nav-link-item active" href="index.html"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a class="nav-link-item" href="inventory.html"><i class="bi bi-boxes"></i> Inventory</a>
+    <a class="nav-link-item" href="inventory_aging.html"><i class="bi bi-clock-history"></i> Inventory Aging</a>
+    <a class="nav-link-item" href="palay_buying.html"><i class="bi bi-basket3-fill"></i> Palay Buying</a>
+    <a class="nav-link-item" href="milling.html"><i class="bi bi-gear-wide-connected"></i> Milling</a>
+    <div class="nav-section-label mt-2">Commerce</div>
+    <a class="nav-link-item" href="sales.html"><i class="bi bi-cart-fill"></i> Sales</a>
+    <div class="nav-section-label mt-2">Master Data</div>
+    <a class="nav-link-item" href="item_master.html"><i class="bi bi-card-list"></i> Item Master</a>
+    <a class="nav-link-item" href="item_categories.html"><i class="bi bi-tag-fill"></i> Item Categories</a>
+    <a class="nav-link-item" href="palay_varieties.html"><i class="bi bi-flower1"></i> Palay Varieties</a>
+    <a class="nav-link-item" href="sack_brands.html"><i class="bi bi-bag-fill"></i> Sack Brands</a>
+    <a class="nav-link-item" href="business_partners.html"><i class="bi bi-people-fill"></i> Business Partners</a>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-avatar">A</div>
+    <div><div class="user-name">Administrator</div><div class="user-role">Admin</div></div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main-wrapper">
+  <div class="top-header">
+    <div class="page-title">Dashboard <span class="text-muted">/ Overview</span></div>
+    <small class="text-muted font-mono" id="header-date" style="font-family:var(--font-mono)"></small>
+    <button class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2"
+            onclick="openCustomize()" id="customize-btn">
+      <i class="bi bi-sliders2"></i> Customize
+    </button>
+  </div>
+
+  <div class="main-content">
+
+    <!-- GREETING -->
+    <div class="erp-card dashboard-widget" id="widget-greeting" style="animation:fadeUp .3s ease both">
+      <div class="d-flex align-items-center justify-content-between px-4 py-3">
+        <div>
+          <div style="font-size:18px;font-weight:800;color:#212529" id="greeting">Good morning, Administrator</div>
+          <div class="text-muted small mt-1" style="font-family:var(--font-mono)" id="welcome-sub">Loading today's summary...</div>
+        </div>
+        <span class="erp-badge bg-success-subtle">
+          <i class="bi bi-circle-fill me-1" style="font-size:7px"></i> System Online
+        </span>
+      </div>
+    </div>
+
+    <!-- MODULE CARDS ROW -->
+    <div class="row g-3" id="widget-module-cards">
+      <div class="col-3 dashboard-widget" id="widget-card-inventory">
+        <a href="inventory.html" class="erp-card d-block text-decoration-none h-100" style="border-top:3px solid #0d6efd">
+          <div class="p-3">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <div class="rounded-2 d-flex align-items-center justify-content-center" style="width:36px;height:36px;background:#cce5ff">
+                <i class="bi bi-boxes text-primary fs-5"></i>
+              </div>
+              <div class="fw-bold text-dark">Inventory</div>
+            </div>
+            <div class="text-muted small mb-2">Items, stock levels &amp; adjustments</div>
+            <div class="d-flex justify-content-between align-items-end mt-3 pt-2" style="border-top:1px solid #f1f3f5">
+              <div>
+                <div class="fw-bolder fs-4 text-dark" id="mc-inv-total"><span class="skel"></span></div>
+                <div class="text-muted" style="font-family:var(--font-mono);font-size:10px">total items</div>
+              </div>
+              <div class="text-muted small text-end font-mono" id="mc-inv-low">— low stock</div>
+            </div>
+          </div>
+        </a>
+      </div>
+      <div class="col-3 dashboard-widget" id="widget-card-palay">
+        <a href="palay_buying.html" class="erp-card d-block text-decoration-none h-100" style="border-top:3px solid #fd7e14">
+          <div class="p-3">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <div class="rounded-2 d-flex align-items-center justify-content-center" style="width:36px;height:36px;background:#fdebd0">
+                <i class="bi bi-basket3-fill fs-5" style="color:#fd7e14"></i>
+              </div>
+              <div class="fw-bold text-dark">Palay Buying</div>
+            </div>
+            <div class="text-muted small mb-2">Purchase palay from agents &amp; brokers</div>
+            <div class="d-flex justify-content-between align-items-end mt-3 pt-2" style="border-top:1px solid #f1f3f5">
+              <div>
+                <div class="fw-bolder fs-4 text-dark" id="mc-palay-amt"><span class="skel"></span></div>
+                <div class="text-muted font-mono" style="font-size:10px">this month</div>
+              </div>
+              <div class="text-muted small text-end font-mono" id="mc-palay-unpaid">— unpaid</div>
+            </div>
+          </div>
+        </a>
+      </div>
+      <div class="col-3 dashboard-widget" id="widget-card-milling">
+        <a href="milling.html" class="erp-card d-block text-decoration-none h-100" style="border-top:3px solid #6f42c1">
+          <div class="p-3">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <div class="rounded-2 d-flex align-items-center justify-content-center" style="width:36px;height:36px;background:#e2d9f3">
+                <i class="bi bi-gear-wide-connected fs-5" style="color:#6f42c1"></i>
+              </div>
+              <div class="fw-bold text-dark">Milling</div>
+            </div>
+            <div class="text-muted small mb-2">Milling jobs, outputs &amp; recovery</div>
+            <div class="d-flex justify-content-between align-items-end mt-3 pt-2" style="border-top:1px solid #f1f3f5">
+              <div>
+                <div class="fw-bolder fs-4 text-dark" id="mc-mill-jobs"><span class="skel"></span></div>
+                <div class="text-muted font-mono" style="font-size:10px">jobs this month</div>
+              </div>
+              <div class="text-muted small text-end font-mono" id="mc-mill-recovery">— avg recovery</div>
+            </div>
+          </div>
+        </a>
+      </div>
+      <div class="col-3 dashboard-widget" id="widget-card-sales">
+        <a href="sales.html" class="erp-card d-block text-decoration-none h-100" style="border-top:3px solid #1e8449">
+          <div class="p-3">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <div class="rounded-2 d-flex align-items-center justify-content-center" style="width:36px;height:36px;background:#d5f5e3">
+                <i class="bi bi-cart-fill fs-5 text-success"></i>
+              </div>
+              <div class="fw-bold text-dark">Sales</div>
+            </div>
+            <div class="text-muted small mb-2">Rice sales orders &amp; receivables</div>
+            <div class="d-flex justify-content-between align-items-end mt-3 pt-2" style="border-top:1px solid #f1f3f5">
+              <div>
+                <div class="fw-bolder fs-4 text-dark" id="mc-sales-amt"><span class="skel"></span></div>
+                <div class="text-muted font-mono" style="font-size:10px">this month</div>
+              </div>
+              <div class="text-muted small text-end font-mono" id="mc-sales-receivable">— receivable</div>
+            </div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- PRODUCTION FLOW + ALERTS -->
+    <div class="row g-3">
+      <div class="col-8 dashboard-widget" id="widget-flow">
+        <div class="erp-card h-100">
+          <div class="erp-card-header">
+            <span class="erp-card-title"><i class="bi bi-arrow-right-circle-fill text-success me-2"></i>Today's Production Flow</span>
+            <span class="text-muted small font-mono" id="today-date-label">Today</span>
+          </div>
+          <div class="p-3">
+            <div class="row g-3 align-items-center">
+              <div class="col">
+                <div class="p-3 rounded-3" style="background:#fff3cd;border:1px solid #ffc107">
+                  <div class="text-muted mb-1 font-mono" style="font-size:10px;text-transform:uppercase">Palay Bought</div>
+                  <div class="fw-bolder fs-5" style="color:#856404" id="flow-palay-kg"><span class="skel"></span></div>
+                  <div class="text-muted mt-1 font-mono" style="font-size:10px" id="flow-palay-tx">— transactions</div>
+                </div>
+              </div>
+              <div class="col-auto text-muted fs-5"><i class="bi bi-arrow-right"></i></div>
+              <div class="col">
+                <div class="p-3 rounded-3" style="background:#e2d9f3;border:1px solid #c9b8e8">
+                  <div class="text-muted mb-1 font-mono" style="font-size:10px;text-transform:uppercase">Palay Milled</div>
+                  <div class="fw-bolder fs-5" style="color:#4a235a" id="flow-mill-kg"><span class="skel"></span></div>
+                  <div class="text-muted mt-1 font-mono" style="font-size:10px" id="flow-mill-jobs">— jobs</div>
+                </div>
+              </div>
+              <div class="col-auto text-muted fs-5"><i class="bi bi-arrow-right"></i></div>
+              <div class="col">
+                <div class="p-3 rounded-3" style="background:#d5f5e3;border:1px solid #a9dfbf">
+                  <div class="text-muted mb-1 font-mono" style="font-size:10px;text-transform:uppercase">Rice Sold</div>
+                  <div class="fw-bolder fs-5 text-success" id="flow-sales-amt"><span class="skel"></span></div>
+                  <div class="text-muted mt-1 font-mono" style="font-size:10px" id="flow-sales-orders">— orders</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-4 dashboard-widget" id="widget-alerts">
+        <div class="erp-card h-100">
+          <div class="erp-card-header">
+            <span class="erp-card-title"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>Alerts</span>
+            <a href="inventory.html" class="text-success small text-decoration-none font-mono">View All →</a>
+          </div>
+          <div id="alerts-body">
+            <div class="text-center py-3 text-muted small font-mono">Loading...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM ROW -->
+    <div class="row g-3">
+      <div class="col-4 dashboard-widget" id="widget-receivables">
+        <div class="erp-card">
+          <div class="erp-card-header">
+            <span class="erp-card-title"><i class="bi bi-cash-stack text-success me-2"></i>Receivables</span>
+            <a href="sales.html" class="text-success small text-decoration-none font-mono">View →</a>
+          </div>
+          <div class="p-3" id="receivables-body">
+            <div class="text-center py-2 text-muted small font-mono">Loading...</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-4 dashboard-widget" id="widget-stock">
+        <div class="erp-card">
+          <div class="erp-card-header">
+            <span class="erp-card-title"><i class="bi bi-boxes text-primary me-2"></i>Stock Snapshot</span>
+            <a href="inventory.html" class="text-success small text-decoration-none font-mono">View →</a>
+          </div>
+          <div class="p-3" id="stock-body">
+            <div class="text-center py-2 text-muted small font-mono">Loading...</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-4 dashboard-widget" id="widget-month">
+        <div class="erp-card">
+          <div class="erp-card-header">
+            <span class="erp-card-title"><i class="bi bi-bar-chart-fill text-success me-2"></i>Month Summary</span>
+            <span class="text-muted small font-mono" id="month-label">—</span>
+          </div>
+          <div class="p-3" id="month-body">
+            <div class="text-center py-2 text-muted small font-mono">Loading...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main-content -->
+</div><!-- /main-wrapper -->
+
+<!-- ══════════════════════════════════════
+     CUSTOMIZE OVERLAY + PANEL
+══════════════════════════════════════ -->
+<div class="customize-overlay" id="customize-overlay" onclick="closeCustomize()"></div>
+
+<div class="customize-panel" id="customize-panel">
+  <div class="customize-header">
+    <div>
+      <div class="customize-title"><i class="bi bi-sliders2 me-2 text-success"></i>Customize Dashboard</div>
+      <div class="customize-sub">Toggle widgets on or off. Settings are saved automatically.</div>
+    </div>
+    <button class="btn-close" onclick="closeCustomize()"></button>
+  </div>
+
+  <div class="customize-body">
+
+    <div class="customize-section">Welcome</div>
+    <div class="widget-row" id="cr-greeting" onclick="toggleWidget('greeting')">
+      <div class="widget-icon" style="background:#eafaf1">🌿</div>
+      <div class="widget-info">
+        <div class="widget-name">Greeting Banner</div>
+        <div class="widget-desc">Good morning message &amp; date</div>
+      </div>
+      <label class="toggle-switch" onclick="event.stopPropagation()">
+        <input type="checkbox" id="toggle-greeting" onchange="toggleWidget('greeting')"/>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+
+    <div class="customize-section">Module Summary Cards</div>
+    <div class="widget-row" id="cr-card-inventory" onclick="toggleWidget('card-inventory')">
+      <div class="widget-icon" style="background:#cce5ff"><i class="bi bi-boxes text-primary" style="font-size:17px"></i></div>
+      <div class="widget-info">
+        <div class="widget-name">Inventory Card</div>
+        <div class="widget-desc">Total items &amp; low stock count</div>
+      </div>
+      <label class="toggle-switch" onclick="event.stopPropagation()">
+        <input type="checkbox" id="toggle-card-inventory" onchange="toggleWidget('card-inventory')"/>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="widget-row" id="cr-card-palay" onclick="toggleWidget('card-palay')">
+      <div class="widget-icon" style="background:#fdebd0"><i class="bi bi-basket3-fill" style="color:#fd7e14;font-size:17px"></i></div>
+      <div class="widget-info">
+        <div class="widget-name">Palay Buying Card</div>
+        <div class="widget-desc">Monthly purchases &amp; unpaid balance</div>
+      </div>
+      <label class="toggle-switch" onclick="event.stopPropagation()">
+        <input type="checkbox" id="toggle-card-palay" onchange="toggleWidget('card-palay')"/>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="widget-row" id="cr-card-milling" onclick="toggleWidget('card-milling')">
+      <div class="widget-icon" style="background:#e2d9f3"><i class="bi bi-gear-wide-connected" style="color:#6f42c1;font-size:17px"></i></div>
+      <div class="widget-info">
+        <div class="widget-name">Milling Card</div>
+        <div class="widget-desc">Jobs this month &amp; avg recovery</div>
+      </div>
+      <label class="toggle-switch" onclick="event.stopPropagation()">
+        <input type="checkbox" id="toggle-card-milling" onchange="toggleWidget('card-milling')"/>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="widget-row" id="cr-card-sales" onclick="toggleWidget('card-sales')">
+      <div class="widget-icon" style="background:#d5f5e3"><i class="bi bi-cart-fill text-success" style="font-size:17px"></i></div>
+      <div class="widget-info">
+        <div class="widget-name">Sales Card</div>
+        <div class="widget-desc">Monthly revenue &amp; receivable</div>
+      </div>
+      <label class="toggle-switch" onclick="event.stopPropagation()">
+        <input type="checkbox" id="toggle-card-sales" onchange="toggleWidget('card-sales')"/>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+
+    <div class="customize-section">Operations</div>
+    <div class="widget-row" id="cr-flow" onclick="toggleWidget('flow')">
+      <div class="widget-icon" style="background:#d5f5e3"><i class="bi bi-arrow-right-circle-fill text-success" style="font-size:17px"></i></div>
+      <div class="widget-info">
+        <div class="widget-name">Today's Production Flow</div>
+        <div class="widget-desc">Palay bought → milled → sold today</div>
+      </div>
+      <label class="toggle-switch" onclick="event.stopPropagation()">
+        <input type="checkbox" id="toggle-flow" onchange="toggleWidget('flow')"/>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="widget-row" id="cr-alerts" onclick="toggleWidget('alerts')">
+      <div class="widget-icon" style="background:#fff3cd"><i class="bi bi-exclamation-triangle-fill text-warning" style="font-size:17px"></i></div>
+      <div class="widget-info">
+        <div class="widget-name">Alerts</div>
+        <div class="widget-desc">Low stock, unpaid &amp; receivables</div>
+      </div>
+      <label class="toggle-switch" onclick="event.stopPropagation()">
+        <input type="checkbox" id="toggle-alerts" onchange="toggleWidget('alerts')"/>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+
+    <div class="customize-section">Analytics</div>
+    <div class="widget-row" id="cr-receivables" onclick="toggleWidget('receivables')">
+      <div class="widget-icon" style="background:#d5f5e3"><i class="bi bi-cash-stack text-success" style="font-size:17px"></i></div>
+      <div class="widget-info">
+        <div class="widget-name">Receivables</div>
+        <div class="widget-desc">Sales figures &amp; outstanding amounts</div>
+      </div>
+      <label class="toggle-switch" onclick="event.stopPropagation()">
+        <input type="checkbox" id="toggle-receivables" onchange="toggleWidget('receivables')"/>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="widget-row" id="cr-stock" onclick="toggleWidget('stock')">
+      <div class="widget-icon" style="background:#cce5ff"><i class="bi bi-boxes text-primary" style="font-size:17px"></i></div>
+      <div class="widget-info">
+        <div class="widget-name">Stock Snapshot</div>
+        <div class="widget-desc">In-stock, low, &amp; out-of-stock counts</div>
+      </div>
+      <label class="toggle-switch" onclick="event.stopPropagation()">
+        <input type="checkbox" id="toggle-stock" onchange="toggleWidget('stock')"/>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="widget-row" id="cr-month" onclick="toggleWidget('month')">
+      <div class="widget-icon" style="background:#d5f5e3"><i class="bi bi-bar-chart-fill text-success" style="font-size:17px"></i></div>
+      <div class="widget-info">
+        <div class="widget-name">Month Summary</div>
+        <div class="widget-desc">Monthly palay, milling &amp; sales recap</div>
+      </div>
+      <label class="toggle-switch" onclick="event.stopPropagation()">
+        <input type="checkbox" id="toggle-month" onchange="toggleWidget('month')"/>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+
+  </div><!-- /customize-body -->
+
+  <div class="customize-footer">
+    <button class="btn btn-outline-secondary btn-sm flex-grow-1" onclick="enableAll()">
+      <i class="bi bi-eye me-1"></i>Enable All
+    </button>
+    <button class="btn btn-outline-danger btn-sm flex-grow-1" onclick="disableAll()">
+      <i class="bi bi-eye-slash me-1"></i>Disable All
+    </button>
+    <button class="btn btn-success btn-sm flex-grow-1" onclick="closeCustomize()">
+      <i class="bi bi-check-lg me-1"></i>Done
+    </button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const API = 'http://localhost:8000/api';
+
+// ══════════════════════════
+// ALL WIDGET IDs
+// ══════════════════════════
+const ALL_WIDGETS = [
+  'greeting',
+  'card-inventory',
+  'card-palay',
+  'card-milling',
+  'card-sales',
+  'flow',
+  'alerts',
+  'receivables',
+  'stock',
+  'month',
+];
+
+const STORAGE_KEY = 'erp_dashboard_widgets';
+
+// ══════════════════════════
+// WIDGET STATE (localStorage)
+// ══════════════════════════
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch (e) {}
+  // Default: all enabled
+  const state = {};
+  ALL_WIDGETS.forEach(id => state[id] = true);
+  return state;
+}
+
+function saveState(state) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+let widgetState = loadState();
+
+// ══════════════════════════
+// APPLY STATE TO DOM
+// ══════════════════════════
+function applyState() {
+  ALL_WIDGETS.forEach(id => {
+    const enabled  = widgetState[id] !== false;
+    const el       = document.getElementById('widget-' + id);
+    const toggle   = document.getElementById('toggle-' + id);
+    const row      = document.getElementById('cr-' + id);
+
+    if (el) {
+      el.classList.toggle('widget-hidden', !enabled);
+    }
+    if (toggle) toggle.checked = enabled;
+    if (row) {
+      row.classList.toggle('enabled',  enabled);
+      row.classList.toggle('disabled', !enabled);
+    }
+  });
+
+  // Update customize button badge
+  const disabledCount = ALL_WIDGETS.filter(id => widgetState[id] === false).length;
+  const btn = document.getElementById('customize-btn');
+  if (disabledCount > 0) {
+    btn.innerHTML = `<i class="bi bi-sliders2"></i> Customize <span class="badge bg-danger ms-1" style="font-size:10px">${disabledCount} off</span>`;
+  } else {
+    btn.innerHTML = `<i class="bi bi-sliders2"></i> Customize`;
+  }
+}
+
+// ══════════════════════════
+// TOGGLE A WIDGET
+// ══════════════════════════
+function toggleWidget(id) {
+  widgetState[id] = !widgetState[id];
+  saveState(widgetState);
+  applyState();
+}
+
+function enableAll() {
+  ALL_WIDGETS.forEach(id => widgetState[id] = true);
+  saveState(widgetState);
+  applyState();
+}
+
+function disableAll() {
+  ALL_WIDGETS.forEach(id => widgetState[id] = false);
+  saveState(widgetState);
+  applyState();
+}
+
+// ══════════════════════════
+// PANEL OPEN / CLOSE
+// ══════════════════════════
+function openCustomize() {
+  document.getElementById('customize-panel').classList.add('open');
+  document.getElementById('customize-overlay').classList.add('open');
+}
+
+function closeCustomize() {
+  document.getElementById('customize-panel').classList.remove('open');
+  document.getElementById('customize-overlay').classList.remove('open');
+}
+
+// ══════════════════════════
+// DATA LOADING
+// ══════════════════════════
+async function apiFetch(p) {
+  const r = await fetch(API + p);
+  if (!r.ok) throw new Error(r.statusText);
+  return r.json();
+}
+
+function fmt(n)  { return (n||0).toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function fmtN(n) { return (n||0).toLocaleString('en-PH', {maximumFractionDigits:1}); }
+
+function miniRow(k, v, cls='') {
+  return `<div class="detail-row">
+    <span class="detail-key">${k}</span>
+    <span class="detail-val fw-bold ${cls}">${v}</span>
+  </div>`;
+}
+
+function initDate() {
+  const now = new Date(), h = now.getHours();
+  const g   = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('greeting').textContent =
+    `${g}, Administrator`;
+  document.getElementById('header-date').textContent =
+    now.toLocaleDateString('en-PH', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+  document.getElementById('month-label').textContent =
+    now.toLocaleDateString('en-PH', {month:'long', year:'numeric'});
+  document.getElementById('welcome-sub').textContent =
+    now.toLocaleDateString('en-PH', {month:'short', day:'numeric'}) + " — here's what's happening today.";
+}
+
+async function loadAll() {
+  const [iR, pR, mR, sR] = await Promise.allSettled([
+    apiFetch('/items/stats/summary'),
+    apiFetch('/palay-buying/stats/summary'),
+    apiFetch('/milling/stats/summary'),
+    apiFetch('/sales/stats/summary'),
+  ]);
+
+  const inv   = iR.status === 'fulfilled' ? iR.value : null;
+  const palay = pR.status === 'fulfilled' ? pR.value : null;
+  const mill  = mR.status === 'fulfilled' ? mR.value : null;
+  const sales = sR.status === 'fulfilled' ? sR.value : null;
+
+  // Module cards
+  if (inv) {
+    document.getElementById('mc-inv-total').textContent = inv.total_items ?? '—';
+    document.getElementById('mc-inv-low').textContent   = (inv.low_stock ?? '—') + ' low stock';
+  }
+  if (palay) {
+    document.getElementById('mc-palay-amt').textContent    = '₱' + fmt(palay.month?.month_amount);
+    document.getElementById('mc-palay-unpaid').textContent = '₱' + fmt(palay.total_unpaid_balance) + ' unpaid';
+  }
+  if (mill) {
+    document.getElementById('mc-mill-jobs').textContent     = mill.month?.month_jobs ?? '—';
+    document.getElementById('mc-mill-recovery').textContent = (mill.avg_recovery ?? 0).toFixed(1) + '% avg recovery';
+  }
+  if (sales) {
+    document.getElementById('mc-sales-amt').textContent        = '₱' + fmt(sales.month?.month_amount);
+    document.getElementById('mc-sales-receivable').textContent = '₱' + fmt(sales.total_receivable) + ' receivable';
+  }
+
+  // Production flow
+  if (palay) {
+    document.getElementById('flow-palay-kg').textContent = fmtN(palay.today?.today_kg) + ' kg';
+    document.getElementById('flow-palay-tx').textContent = (palay.today?.today_transactions ?? 0) + ' transactions';
+  }
+  if (mill) {
+    document.getElementById('flow-mill-kg').textContent   = fmtN(mill.today?.today_palay_kg) + ' kg';
+    document.getElementById('flow-mill-jobs').textContent = (mill.today?.today_jobs ?? 0) + ' jobs';
+  }
+  if (sales) {
+    document.getElementById('flow-sales-amt').textContent    = '₱' + fmt(sales.today?.today_amount);
+    document.getElementById('flow-sales-orders').textContent = (sales.today?.today_orders ?? 0) + ' orders';
+  }
+
+  // Alerts
+  const alerts = [];
+  if (inv) {
+    if (inv.low_stock > 0)    alerts.push({icon:'bi-exclamation-triangle-fill text-warning', text:`${inv.low_stock} item(s) below minimum stock`,    val:inv.low_stock,                      link:'inventory.html'});
+    if (inv.out_of_stock > 0) alerts.push({icon:'bi-x-circle-fill text-danger',             text:`${inv.out_of_stock} item(s) out of stock`,          val:inv.out_of_stock,                   link:'inventory.html'});
+  }
+  if (palay?.total_unpaid_balance > 0) alerts.push({icon:'bi-cash text-warning',   text:'Outstanding palay balance',   val:'₱'+fmt(palay.total_unpaid_balance), link:'palay_buying.html'});
+  if (sales?.total_receivable    > 0)  alerts.push({icon:'bi-receipt text-primary', text:'Pending sales receivable',    val:'₱'+fmt(sales.total_receivable),      link:'sales.html'});
+
+  document.getElementById('alerts-body').innerHTML = alerts.length
+    ? alerts.map(a => `
+        <div class="d-flex align-items-center gap-2 px-3 py-2" style="border-bottom:1px solid #f1f3f5">
+          <i class="bi ${a.icon}"></i>
+          <a href="${a.link}" class="text-dark text-decoration-none flex-grow-1 small">${a.text}</a>
+          <span class="fw-bold small font-mono">${a.val}</span>
+        </div>`).join('')
+    : `<div class="text-center py-3 text-success small font-mono">
+         <i class="bi bi-check-circle-fill me-1"></i>All systems normal
+       </div>`;
+
+  // Receivables panel
+  document.getElementById('receivables-body').innerHTML = sales
+    ? miniRow("Today's Sales",   '₱'+fmt(sales.today?.today_amount),   'text-success')
+    + miniRow("Today's Orders",  (sales.today?.today_orders ?? 0)+' orders', '')
+    + miniRow('Month Revenue',   '₱'+fmt(sales.month?.month_amount),   'text-primary')
+    + miniRow('Total Receivable','₱'+fmt(sales.total_receivable),       'text-danger')
+    : `<div class="text-center text-danger small font-mono">Backend offline</div>`;
+
+  // Stock panel
+  document.getElementById('stock-body').innerHTML = inv
+    ? miniRow('Total Items',   inv.total_items   ?? '—', '')
+    + miniRow('In Stock',      inv.in_stock      ?? '—', 'text-success')
+    + miniRow('Low Stock',     inv.low_stock     ?? '—', 'text-warning')
+    + miniRow('Out of Stock',  inv.out_of_stock  ?? '—', 'text-danger')
+    : `<div class="text-center text-danger small font-mono">Backend offline</div>`;
+
+  // Month summary
+  document.getElementById('month-body').innerHTML =
+      miniRow('Palay Purchased', '₱'+fmt(palay?.month?.month_amount), 'text-warning')
+    + miniRow('Palay Weight',    fmtN(palay?.month?.month_kg)+' kg', '')
+    + miniRow('Milling Jobs',    (mill?.month?.month_jobs ?? 0)+' jobs', '')
+    + miniRow('Sales Revenue',   '₱'+fmt(sales?.month?.month_amount), 'text-success');
+}
+
+// ══════════════════════════
+// INIT
+// ══════════════════════════
+initDate();
+applyState(); // Apply saved visibility before data loads
+
+loadAll().catch(() => {
+  document.getElementById('alerts-body').innerHTML = `
+    <div class="text-center py-3 text-danger small font-mono">
+      <i class="bi bi-wifi-off me-1"></i>Cannot connect to backend<br>
+      <span class="text-muted">Start server on port 8000</span>
+    </div>`;
+});
+</script>
+</body>
+</html>

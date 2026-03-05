@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Palay Varieties — Rice Mill ERP</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css"/>
+<link rel="stylesheet" href="theme.css"/>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">🌾</div>
+    <div><div class="brand-name">Rice Mill ERP</div><div class="brand-sub">Management System</div></div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a class="nav-link-item" href="index.html"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a class="nav-link-item" href="inventory.html"><i class="bi bi-boxes"></i> Inventory</a>
+    <a class="nav-link-item" href="inventory_aging.html"><i class="bi bi-clock-history"></i> Inventory Aging</a>
+    <a class="nav-link-item" href="palay_buying.html"><i class="bi bi-basket3-fill"></i> Palay Buying</a>
+    <a class="nav-link-item" href="milling.html"><i class="bi bi-gear-wide-connected"></i> Milling</a>
+    <div class="nav-section-label mt-2">Commerce</div>
+    <a class="nav-link-item" href="sales.html"><i class="bi bi-cart-fill"></i> Sales</a>
+    <div class="nav-section-label mt-2">Master Data</div>
+    <a class="nav-link-item" href="item_master.html"><i class="bi bi-card-list"></i> Item Master</a>
+    <a class="nav-link-item" href="item_categories.html"><i class="bi bi-tag-fill"></i> Item Categories</a>
+    <a class="nav-link-item active" href="palay_varieties.html"><i class="bi bi-flower1"></i> Palay Varieties</a>
+    <a class="nav-link-item" href="sack_brands.html"><i class="bi bi-bag-fill"></i> Sack Brands</a>
+    <a class="nav-link-item" href="business_partners.html"><i class="bi bi-people-fill"></i> Business Partners</a>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-avatar">A</div>
+    <div><div class="user-name">Administrator</div><div class="user-role">Admin</div></div>
+  </div>
+</nav>
+
+<div class="main-wrapper">
+  <div class="top-header">
+    <div class="page-title">Palay Varieties <span class="text-muted">/ Master Data</span></div>
+    <button class="btn btn-success btn-sm" onclick="openAddModal()">
+      <i class="bi bi-plus-lg me-1"></i>Add Variety
+    </button>
+  </div>
+
+  <div class="main-content">
+
+    <!-- STAT CARDS -->
+    <div class="row g-3">
+      <div class="col-3">
+        <div class="stat-card accent-green">
+          <div class="stat-label">Total Varieties</div>
+          <div class="stat-value" id="stat-total">—</div>
+          <div class="stat-sub">All defined</div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="stat-card accent-blue">
+          <div class="stat-label">Active</div>
+          <div class="stat-value text-success" id="stat-active">—</div>
+          <div class="stat-sub">Available in dropdowns</div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="stat-card accent-orange">
+          <div class="stat-label">Inactive</div>
+          <div class="stat-value text-muted" id="stat-inactive">—</div>
+          <div class="stat-sub">Deactivated</div>
+        </div>
+      </div>
+      <div class="col-3">
+        <div class="stat-card accent-purple">
+          <div class="stat-label">Top Variety</div>
+          <div class="stat-value" id="stat-top" style="font-size:16px;padding-top:6px">—</div>
+          <div class="stat-sub" id="stat-top-sub">— purchases</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN LAYOUT -->
+    <div class="row g-3">
+
+      <!-- VARIETY CARDS -->
+      <div class="col-8">
+        <div class="erp-card h-100">
+          <div class="erp-card-header">
+            <span class="erp-card-title">
+              <i class="bi bi-flower1 me-2 text-success"></i>Varieties
+            </span>
+            <div class="d-flex align-items-center gap-2">
+              <div class="search-box" style="max-width:220px">
+                <i class="bi bi-search"></i>
+                <input class="form-control form-control-sm" type="text"
+                       id="search-input" placeholder="Search..."
+                       oninput="applyFilter()"/>
+              </div>
+              <div class="erp-tabs">
+                <button class="erp-tab active" onclick="setStatusFilter(this,'all')">All</button>
+                <button class="erp-tab" onclick="setStatusFilter(this,'active')">Active</button>
+                <button class="erp-tab" onclick="setStatusFilter(this,'inactive')">Inactive</button>
+              </div>
+            </div>
+          </div>
+          <div class="p-3">
+            <div class="row g-3" id="variety-grid">
+              <div class="col-12 text-center py-4 text-muted">
+                <div class="spinner-border spinner-border-sm text-success me-2"></div>
+                Loading varieties...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- USAGE CHART -->
+      <div class="col-4">
+        <div class="erp-card h-100">
+          <div class="erp-card-header">
+            <span class="erp-card-title">
+              <i class="bi bi-bar-chart-fill me-2 text-primary"></i>Purchases by Variety
+            </span>
+          </div>
+          <div id="chart-body">
+            <div class="text-center py-4 text-muted font-mono" style="font-size:12px">Loading...</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- TABLE -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <span class="erp-card-title">
+          <i class="bi bi-list-ul me-2 text-muted"></i>All Varieties
+        </span>
+        <span class="badge bg-secondary font-mono" id="table-count">—</span>
+      </div>
+      <div class="erp-card-body">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th style="width:60px">#</th>
+              <th>Variety Name</th>
+              <th>Description</th>
+              <th class="text-end">Total Purchases</th>
+              <th class="text-end">Total kg Bought</th>
+              <th>Date Added</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            <tr><td colspan="8">
+              <div class="empty-state">
+                <i class="bi bi-hourglass-split d-block"></i>
+                <h6 class="mt-2">Loading...</h6>
+              </div>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MODAL: ADD / EDIT VARIETY
+══════════════════════════════════════ -->
+<div class="modal fade" id="modal-variety" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:500px">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modal-title">Add Palay Variety</h5>
+        <button type="button" class="btn-close" onclick="closeModal()"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Variety Name <span class="req">*</span></label>
+            <input class="form-control" type="text" id="f-name"
+                   placeholder="e.g. IR64, Sinandomeng, RC222..."/>
+            <div class="form-text">
+              This name will appear in the variety dropdown when recording palay purchases and milling jobs.
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Description</label>
+            <textarea class="form-control" id="f-description" rows="3"
+                      placeholder="Optional — origin, characteristics, notes..."></textarea>
+          </div>
+
+          <!-- Live preview -->
+          <div class="col-12">
+            <label class="form-label">Preview</label>
+            <div class="p-3 rounded-3 border" style="background:#f8fffe">
+              <div class="d-flex align-items-center gap-3">
+                <div class="d-flex align-items-center gap-2 p-2 rounded-2"
+                     style="background:#eafaf1;border:1px solid #a9dfbf">
+                  <i class="bi bi-flower1 text-success"></i>
+                  <span class="fw-700 text-success font-mono" id="preview-name"
+                        style="font-size:13px">Variety Name</span>
+                </div>
+                <span class="text-muted font-mono" style="font-size:12px">
+                  → appears in Palay Buying &amp; Milling dropdowns
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-success" id="save-btn" onclick="saveVariety()">
+          <i class="bi bi-check-lg me-1"></i>Save Variety
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MODAL: CONFIRM DEACTIVATE
+══════════════════════════════════════ -->
+<div class="modal fade" id="modal-confirm" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:400px">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title text-danger">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>Deactivate Variety
+        </h5>
+        <button type="button" class="btn-close" onclick="closeConfirm()"></button>
+      </div>
+      <div class="modal-body pt-2">
+        <p class="mb-1">Are you sure you want to deactivate <strong id="confirm-name"></strong>?</p>
+        <p class="text-muted small mb-0">
+          It will be hidden from dropdowns. Existing purchases keep their variety record.
+        </p>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button class="btn btn-outline-secondary btn-sm" onclick="closeConfirm()">Cancel</button>
+        <button class="btn btn-danger btn-sm" id="confirm-btn" onclick="confirmDeactivate()">
+          <i class="bi bi-slash-circle me-1"></i>Deactivate
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const API = 'http://localhost:8000/api';
+
+let allVarieties    = [];
+let editingId       = null;
+let deactivatingId  = null;
+let statusFilter    = 'all';
+
+// ══════════════════════════
+// API / TOAST
+// ══════════════════════════
+async function apiFetch(path, opts = {}) {
+  try {
+    const res = await fetch(API + path, {
+      headers: { 'Content-Type': 'application/json' }, ...opts
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(err.detail || 'Request failed');
+    }
+    return res.json();
+  } catch (e) {
+    showToast(e.message.includes('fetch') ? 'Cannot connect to backend' : e.message, 'error');
+    throw e;
+  }
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.createElement('div');
+  const err = type === 'error';
+  t.style.cssText = `position:fixed;bottom:24px;right:24px;z-index:9999;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.1);animation:fadeUp .3s ease;display:flex;align-items:center;gap:8px;background:${err?'#fef2f2':'#f0fdf4'};color:${err?'#dc2626':'#15803d'};border:1px solid ${err?'#fecaca':'#bbf7d0'}`;
+  t.innerHTML = `<i class="bi ${err ? 'bi-x-circle-fill' : 'bi-check-circle-fill'}"></i>${msg}`;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+
+function fmt(n) {
+  return (n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// ══════════════════════════
+// LOAD ALL
+// ══════════════════════════
+async function loadAll() {
+  try {
+    const [varieties, stats] = await Promise.all([
+      apiFetch('/palay-buying/varieties/all').then(async () => {
+        // Get all including inactive
+        const res = await fetch(API + '/palay-buying/varieties/all');
+        return res.json();
+      }),
+      apiFetch('/palay-buying/varieties/stats')
+    ]);
+
+    // Fetch all varieties including inactive via stats
+    const allRes = await fetch(API + '/palay-buying/varieties/all');
+    allVarieties = await allRes.json();
+
+    // Stats cards
+    document.getElementById('stat-total').textContent   = stats.total;
+    document.getElementById('stat-active').textContent  = stats.active;
+    document.getElementById('stat-inactive').textContent= stats.inactive;
+    if (stats.per_variety?.length) {
+      const top = stats.per_variety[0];
+      document.getElementById('stat-top').textContent     = top.name;
+      document.getElementById('stat-top-sub').textContent = top.purchase_count + ' purchase' + (top.purchase_count !== 1 ? 's' : '');
+    }
+
+    renderBarChart(stats.per_variety || []);
+    applyFilter();
+
+  } catch (e) {
+    document.getElementById('variety-grid').innerHTML = `
+      <div class="col-12 text-center py-4 text-danger">
+        <i class="bi bi-wifi-off d-block fs-3 mb-2 opacity-50"></i>
+        <div class="fw-700">Could not load varieties</div>
+        <div class="text-muted font-mono" style="font-size:12px">Make sure backend is running on port 8000</div>
+      </div>`;
+  }
+}
+
+// Better load — fetch active + inactive separately using stats
+async function loadAllVarieties() {
+  try {
+    const [stats] = await Promise.all([
+      apiFetch('/palay-buying/varieties/stats')
+    ]);
+
+    // active varieties
+    const active = await apiFetch('/palay-buying/varieties/all');
+
+    // We'll treat stats per_variety as the source of truth for display
+    // and supplement with active list
+    allVarieties = active;
+
+    document.getElementById('stat-total').textContent    = stats.total;
+    document.getElementById('stat-active').textContent   = stats.active;
+    document.getElementById('stat-inactive').textContent = stats.inactive;
+
+    if (stats.per_variety?.length) {
+      const top = stats.per_variety[0];
+      document.getElementById('stat-top').textContent     = top.name;
+      document.getElementById('stat-top-sub').textContent =
+        fmt(top.total_kg) + ' kg bought';
+    }
+
+    renderBarChart(stats.per_variety || []);
+    applyFilter();
+
+  } catch (e) {
+    document.getElementById('variety-grid').innerHTML = `
+      <div class="col-12 text-center py-4 text-danger">
+        <i class="bi bi-wifi-off d-block fs-3 mb-2 opacity-50"></i>
+        <div class="fw-700">Could not load varieties</div>
+        <div class="text-muted font-mono" style="font-size:12px">Make sure backend is running on port 8000</div>
+      </div>`;
+  }
+}
+
+// ══════════════════════════
+// BAR CHART
+// ══════════════════════════
+function renderBarChart(data) {
+  const body = document.getElementById('chart-body');
+  if (!data.length) {
+    body.innerHTML = '<div class="text-center py-4 text-muted font-mono" style="font-size:12px">No purchase data yet</div>';
+    return;
+  }
+  const maxKg = Math.max(...data.map(d => d.total_kg), 1);
+  body.innerHTML = data.map(d => {
+    const pct      = Math.round((d.total_kg / maxKg) * 100);
+    const barColor = pct > 60 ? '#1e8449' : pct > 30 ? '#0d6efd' : '#adb5bd';
+    return `
+      <div class="px-4 py-2" style="border-bottom:1px solid #f1f3f5">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="fw-600" style="font-size:13px">${d.name}</span>
+          <span class="font-mono text-muted" style="font-size:11px">${fmt(d.total_kg)} kg</span>
+        </div>
+        <div style="height:6px;background:#e9ecef;border-radius:3px;overflow:hidden">
+          <div style="height:100%;width:${pct}%;background:${barColor};border-radius:3px"></div>
+        </div>
+        <div class="text-muted font-mono mt-1" style="font-size:10px">
+          ${d.purchase_count} purchase${d.purchase_count !== 1 ? 's' : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ══════════════════════════
+// FILTER
+// ══════════════════════════
+function applyFilter() {
+  const q = (document.getElementById('search-input').value || '').toLowerCase();
+  const filtered = allVarieties.filter(v => {
+    const matchSearch = !q ||
+      v.name.toLowerCase().includes(q) ||
+      (v.description || '').toLowerCase().includes(q);
+    const matchStatus =
+      statusFilter === 'all'      ? true :
+      statusFilter === 'active'   ? v.is_active === 1 :
+      statusFilter === 'inactive' ? v.is_active === 0 : true;
+    return matchSearch && matchStatus;
+  });
+
+  document.getElementById('table-count').textContent = filtered.length;
+  renderCards(filtered);
+  renderTable(filtered);
+}
+
+function setStatusFilter(el, val) {
+  document.querySelectorAll('.erp-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  statusFilter = val;
+  applyFilter();
+}
+
+// ══════════════════════════
+// VARIETY CARDS
+// ══════════════════════════
+const COLORS = [
+  { bg:'#d5f5e3', color:'#1e8449', border:'#a9dfbf' },
+  { bg:'#cce5ff', color:'#004085', border:'#b8daff' },
+  { bg:'#fdebd0', color:'#784212', border:'#f0b27a' },
+  { bg:'#e2d9f3', color:'#4a235a', border:'#c9b8e8' },
+  { bg:'#d1f2eb', color:'#0e6655', border:'#a2d9ce' },
+  { bg:'#fce4ec', color:'#880e4f', border:'#f48fb1' },
+  { bg:'#e8eaf6', color:'#1a237e', border:'#9fa8da' },
+  { bg:'#fff3e0', color:'#e65100', border:'#ffcc80' },
+];
+
+function renderCards(varieties) {
+  const grid = document.getElementById('variety-grid');
+  if (!varieties.length) {
+    grid.innerHTML = `
+      <div class="col-12">
+        <div class="empty-state">
+          <i class="bi bi-flower1 d-block"></i>
+          <h6 class="mt-2">No varieties found</h6>
+          <small class="font-mono">Click "+ Add Variety" to get started</small>
+        </div>
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = varieties.map((v, i) => {
+    const col      = COLORS[i % COLORS.length];
+    const isActive = v.is_active === 1;
+    const created  = new Date(v.created_at).toLocaleDateString('en-PH',
+      { month: 'short', day: 'numeric', year: 'numeric' });
+
+    return `
+      <div class="col-4">
+        <div class="p-3 rounded-3 h-100 position-relative"
+             style="background:${isActive ? col.bg : '#f8f9fa'};
+                    border:1px solid ${isActive ? col.border : '#dee2e6'};
+                    opacity:${isActive ? 1 : 0.6};
+                    transition:box-shadow .15s,transform .15s;"
+             onmouseover="this.style.boxShadow='0 4px 14px rgba(0,0,0,0.1)';this.style.transform='translateY(-2px)'"
+             onmouseout="this.style.boxShadow='';this.style.transform=''">
+
+          ${!isActive ? `<span class="position-absolute top-0 end-0 m-2 badge bg-secondary"
+                               style="font-size:9px">Inactive</span>` : ''}
+
+          <!-- Icon + Name -->
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <div class="rounded-2 d-flex align-items-center justify-content-center flex-shrink-0"
+                 style="width:34px;height:34px;background:${isActive ? col.color : '#adb5bd'}">
+              <i class="bi bi-flower1 text-white" style="font-size:15px"></i>
+            </div>
+            <div class="fw-700" style="font-size:15px;color:${isActive ? col.color : '#6c757d'}">
+              ${v.name}
+            </div>
+          </div>
+
+          <!-- Description -->
+          <div class="text-muted mb-3" style="font-size:13px;min-height:36px;line-height:1.4">
+            ${v.description || '<span class="opacity-50">No description</span>'}
+          </div>
+
+          <!-- Footer -->
+          <div class="d-flex align-items-center justify-content-between">
+            <div class="font-mono text-muted" style="font-size:10px">Added ${created}</div>
+            <div class="d-flex gap-1">
+              <button class="action-btn btn-edit" title="Edit"
+                      onclick="openEditModal(${v.id})">
+                <i class="bi bi-pencil-fill"></i>
+              </button>
+              ${isActive
+                ? `<button class="action-btn btn-del" title="Deactivate"
+                           onclick="askDeactivate(${v.id},'${v.name.replace(/'/g, "\\'")}')">
+                    <i class="bi bi-slash-circle"></i>
+                   </button>`
+                : `<button class="action-btn btn-edit" title="Reactivate"
+                           onclick="reactivate(${v.id},'${v.name.replace(/'/g, "\\'")}')">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                   </button>`
+              }
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ══════════════════════════
+// TABLE
+// ══════════════════════════
+function renderTable(varieties) {
+  const body = document.getElementById('table-body');
+  if (!varieties.length) {
+    body.innerHTML = `<tr><td colspan="8">
+      <div class="empty-state">
+        <i class="bi bi-flower1 d-block"></i>
+        <h6 class="mt-2">No varieties found</h6>
+      </div>
+    </td></tr>`;
+    return;
+  }
+
+  body.innerHTML = varieties.map((v, i) => {
+    const isActive = v.is_active === 1;
+    const created  = new Date(v.created_at).toLocaleDateString('en-PH',
+      { month: 'short', day: 'numeric', year: 'numeric' });
+    const col = COLORS[i % COLORS.length];
+
+    return `
+      <tr style="opacity:${isActive ? 1 : 0.55}">
+        <td class="font-mono text-muted" style="font-size:11px">${v.id}</td>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="rounded-2 d-flex align-items-center justify-content-center flex-shrink-0"
+                 style="width:28px;height:28px;background:${isActive ? col.bg : '#f1f3f5'};
+                        border:1px solid ${isActive ? col.border : '#dee2e6'}">
+              <i class="bi bi-flower1" style="font-size:12px;color:${isActive ? col.color : '#adb5bd'}"></i>
+            </div>
+            <span class="fw-700">${v.name}</span>
+          </div>
+        </td>
+        <td class="text-muted" style="font-size:13px">
+          ${v.description || '<span class="opacity-40">—</span>'}
+        </td>
+        <td class="text-end">
+          <span class="erp-badge bg-primary-subtle" id="pc-${v.id}">
+            <span class="skel" style="width:30px"></span>
+          </span>
+        </td>
+        <td class="text-end">
+          <span class="font-mono" id="kg-${v.id}">
+            <span class="skel" style="width:50px"></span>
+          </span>
+        </td>
+        <td class="font-mono text-muted" style="font-size:11px">${created}</td>
+        <td>
+          <span class="status-dot ${isActive ? 'dot-active' : 'dot-inactive'}"></span>
+          <span class="text-muted font-mono" style="font-size:11px">
+            ${isActive ? 'Active' : 'Inactive'}
+          </span>
+        </td>
+        <td>
+          <div class="row-actions">
+            <button class="action-btn btn-edit" title="Edit" onclick="openEditModal(${v.id})">
+              <i class="bi bi-pencil-fill"></i>
+            </button>
+            ${isActive
+              ? `<button class="action-btn btn-del" title="Deactivate"
+                         onclick="askDeactivate(${v.id},'${v.name.replace(/'/g, "\\'")}')">
+                  <i class="bi bi-slash-circle"></i>
+                 </button>`
+              : `<button class="action-btn btn-edit" title="Reactivate"
+                         onclick="reactivate(${v.id},'${v.name.replace(/'/g, "\\'")}')">
+                  <i class="bi bi-arrow-counterclockwise"></i>
+                 </button>`
+            }
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+
+  // Load purchase counts async
+  varieties.forEach(v => loadVarietyStats(v.id));
+}
+
+async function loadVarietyStats(id) {
+  try {
+    const v = await apiFetch(`/palay-buying/varieties/${id}`);
+    const pcEl = document.getElementById(`pc-${id}`);
+    const kgEl = document.getElementById(`kg-${id}`);
+    if (pcEl) pcEl.textContent = v.purchase_count + ' purchase' + (v.purchase_count !== 1 ? 's' : '');
+    if (kgEl) kgEl.textContent = '—';
+  } catch (e) {}
+}
+
+// ══════════════════════════
+// ADD / EDIT MODAL
+// ══════════════════════════
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modal-title').textContent   = 'Add Palay Variety';
+  document.getElementById('f-name').value              = '';
+  document.getElementById('f-description').value      = '';
+  document.getElementById('preview-name').textContent = 'Variety Name';
+  document.getElementById('save-btn').innerHTML =
+    '<i class="bi bi-check-lg me-1"></i>Save Variety';
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-variety')).show();
+  setTimeout(() => document.getElementById('f-name').focus(), 300);
+}
+
+async function openEditModal(id) {
+  try {
+    const v = await apiFetch(`/palay-buying/varieties/${id}`);
+    editingId = id;
+    document.getElementById('modal-title').textContent   = 'Edit Variety';
+    document.getElementById('f-name').value              = v.name;
+    document.getElementById('f-description').value      = v.description || '';
+    document.getElementById('preview-name').textContent = v.name;
+    document.getElementById('save-btn').innerHTML =
+      '<i class="bi bi-check-lg me-1"></i>Update Variety';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-variety')).show();
+    setTimeout(() => document.getElementById('f-name').focus(), 300);
+  } catch (e) {}
+}
+
+// Live preview
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('f-name').addEventListener('input', function () {
+    document.getElementById('preview-name').textContent = this.value.trim() || 'Variety Name';
+  });
+  document.getElementById('f-name').addEventListener('keydown', e => {
+    if (e.key === 'Enter') saveVariety();
+  });
+});
+
+// ══════════════════════════
+// SAVE
+// ══════════════════════════
+async function saveVariety() {
+  const name = document.getElementById('f-name').value.trim();
+  const desc = document.getElementById('f-description').value.trim();
+
+  if (!name) {
+    showToast('Variety name is required', 'error');
+    document.getElementById('f-name').focus();
+    return;
+  }
+
+  const btn = document.getElementById('save-btn');
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+  btn.disabled  = true;
+
+  try {
+    if (editingId) {
+      await apiFetch(`/palay-buying/varieties/${editingId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ name, description: desc || null })
+      });
+      showToast(`✓ "${name}" updated`);
+    } else {
+      await apiFetch('/palay-buying/varieties/', {
+        method: 'POST',
+        body: JSON.stringify({ name, description: desc || null })
+      });
+      showToast(`✓ "${name}" added — now available in Palay Buying & Milling dropdowns`);
+    }
+    closeModal();
+    await loadAllVarieties();
+  } catch (e) {
+    /* shown by apiFetch */
+  } finally {
+    btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>' + (editingId ? 'Update' : 'Save') + ' Variety';
+    btn.disabled  = false;
+  }
+}
+
+// ══════════════════════════
+// DEACTIVATE
+// ══════════════════════════
+function askDeactivate(id, name) {
+  deactivatingId = id;
+  document.getElementById('confirm-name').textContent = `"${name}"`;
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-confirm')).show();
+}
+
+async function confirmDeactivate() {
+  if (!deactivatingId) return;
+  const btn = document.getElementById('confirm-btn');
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Deactivating...';
+  btn.disabled  = true;
+  try {
+    await apiFetch(`/palay-buying/varieties/${deactivatingId}`, { method: 'DELETE' });
+    showToast('Variety deactivated');
+    closeConfirm();
+    await loadAllVarieties();
+  } catch (e) {
+    /* shown by apiFetch */
+  } finally {
+    btn.innerHTML = '<i class="bi bi-slash-circle me-1"></i>Deactivate';
+    btn.disabled  = false;
+  }
+}
+
+async function reactivate(id, name) {
+  try {
+    await apiFetch(`/palay-buying/varieties/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ name, is_active: 1 })
+    });
+    showToast(`✓ "${name}" reactivated`);
+    await loadAllVarieties();
+  } catch (e) {}
+}
+
+// ══════════════════════════
+// CLOSE MODALS
+// ══════════════════════════
+function closeModal() {
+  const m = bootstrap.Modal.getInstance(document.getElementById('modal-variety'));
+  if (m) m.hide();
+}
+
+function closeConfirm() {
+  deactivatingId = null;
+  const m = bootstrap.Modal.getInstance(document.getElementById('modal-confirm'));
+  if (m) m.hide();
+}
+
+// ══════════════════════════
+// INIT
+// ══════════════════════════
+loadAllVarieties();
+</script>
+</body>
+</html>

@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Palay Buying — Rice Mill ERP</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css"/>
+<link rel="stylesheet" href="theme.css"/>
+</head>
+<body>
+<nav class="sidebar">
+  <div class="sidebar-brand"><div class="brand-icon">🌾</div><div><div class="brand-name">Rice Mill ERP</div><div class="brand-sub">Management System</div></div></div>
+  <div class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a class="nav-link-item" href="index.html"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a class="nav-link-item" href="inventory.html"><i class="bi bi-boxes"></i> Inventory</a>
+    <a class="nav-link-item" href="inventory_aging.html"><i class="bi bi-clock-history"></i> Inventory Aging</a>
+    <a class="nav-link-item active" href="palay_buying.html"><i class="bi bi-basket3-fill"></i> Palay Buying</a>
+    <a class="nav-link-item" href="milling.html"><i class="bi bi-gear-wide-connected"></i> Milling</a>
+    <div class="nav-section-label mt-2">Commerce</div>
+    <a class="nav-link-item" href="sales.html"><i class="bi bi-cart-fill"></i> Sales</a>
+    <div class="nav-section-label mt-2">Master Data</div>
+    <a class="nav-link-item" href="item_master.html"><i class="bi bi-card-list"></i> Item Master</a>
+    <a class="nav-link-item" href="item_categories.html"><i class="bi bi-tag-fill"></i> Item Categories</a>
+    <a class="nav-link-item" href="palay_varieties.html"><i class="bi bi-flower1"></i> Palay Varieties</a>
+    <a class="nav-link-item" href="sack_brands.html"><i class="bi bi-bag-fill"></i> Sack Brands</a>
+    <a class="nav-link-item" href="business_partners.html"><i class="bi bi-people-fill"></i> Business Partners</a>
+  </div>
+  <div class="sidebar-footer"><div class="user-avatar">A</div><div><div class="user-name">Administrator</div><div class="user-role">Admin</div></div></div>
+</nav>
+
+<div class="main-wrapper">
+  <div class="top-header">
+    <div class="page-title">Palay Buying <span class="text-muted">/ Purchases</span></div>
+    <button class="btn btn-outline-secondary btn-sm" onclick="openModal('view')"><i class="bi bi-eye me-1"></i>View Records</button>
+    <button class="btn btn-success btn-sm" onclick="openModal('add')"><i class="bi bi-plus-lg me-1"></i>New Purchase</button>
+  </div>
+  <div class="main-content">
+
+    <!-- STATS -->
+    <div class="row g-3">
+      <div class="col-3"><div class="stat-card accent-green"><div class="stat-label">Total Purchased</div><div class="stat-value" id="stat-total-amt">—</div><div class="stat-sub">All time</div></div></div>
+      <div class="col-3"><div class="stat-card accent-orange"><div class="stat-label">Unpaid Balance</div><div class="stat-value text-danger" id="stat-unpaid">—</div><div class="stat-sub">Outstanding</div></div></div>
+      <div class="col-3"><div class="stat-card accent-blue"><div class="stat-label">This Month</div><div class="stat-value" id="stat-month-amt">—</div><div class="stat-sub" id="stat-month-kg">— kg purchased</div></div></div>
+      <div class="col-3"><div class="stat-card accent-purple"><div class="stat-label">Today</div><div class="stat-value" id="stat-today-amt">—</div><div class="stat-sub" id="stat-today-kg">— kg today</div></div></div>
+    </div>
+
+    <!-- FILTER BAR -->
+    <div class="filter-bar">
+      <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input class="form-control form-control-sm" type="text" placeholder="Search supplier, variety..." oninput="filterTable(this.value)"/>
+      </div>
+      <select class="form-select form-select-sm" style="width:160px" id="status-filter" onchange="filterByStatus(this.value)">
+        <option value="">All Status</option>
+        <option value="Unpaid">Unpaid</option>
+        <option value="Partial">Partial</option>
+        <option value="Paid">Paid</option>
+      </select>
+      <select class="form-select form-select-sm" style="width:160px" id="variety-filter" onchange="filterByVariety(this.value)">
+        <option value="">All Varieties</option>
+      </select>
+    </div>
+
+    <!-- TABLE -->
+    <div class="erp-card">
+      <div class="erp-card-header">
+        <span class="erp-card-title"><i class="bi bi-basket3-fill me-2" style="color:#fd7e14"></i>Purchase Records</span>
+        <span class="badge bg-secondary font-mono" id="record-count">—</span>
+      </div>
+      <div class="erp-card-body">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th>Ref #</th><th>Date</th><th>Supplier</th><th>Variety</th>
+              <th class="text-end">Gross Wt</th><th class="text-end">Moisture</th>
+              <th class="text-end">Net Wt</th><th class="text-end">Price/kg</th>
+              <th class="text-end">Total Amt</th><th class="text-end">Paid Amt</th>
+              <th>Status</th><th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            <tr><td colspan="12"><div class="empty-state"><i class="bi bi-hourglass-split d-block"></i><h6>Loading...</h6></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="erp-pagination">
+        <span class="page-info" id="page-info">—</span>
+        <div class="page-btns" id="page-btns"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL: ADD PURCHASE -->
+<div class="modal fade" id="modal-add" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modal-title">New Palay Purchase</h5>
+        <button type="button" class="btn-close" onclick="closeModal('modal-add')"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-12"><div class="form-section-label">Purchase Details</div></div>
+          <div class="col-6">
+            <label class="form-label">Supplier <span class="req">*</span></label>
+            <input class="form-control" type="text" id="f-supplier" placeholder="Supplier name"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Palay Variety <span class="req">*</span></label>
+            <select class="form-select" id="f-variety"><option value="">— Select —</option></select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Purchase Date <span class="req">*</span></label>
+            <input class="form-control" type="date" id="f-date"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Warehouse</label>
+            <select class="form-select" id="f-warehouse"><option value="">— Select —</option></select>
+          </div>
+
+          <div class="col-12"><div class="form-section-label mt-2">Weight & Quality</div></div>
+          <div class="col-4">
+            <label class="form-label">Gross Weight (kg) <span class="req">*</span></label>
+            <input class="form-control" type="number" step="0.01" id="f-gross" oninput="calcNet()"/>
+          </div>
+          <div class="col-4">
+            <label class="form-label">Moisture (%)</label>
+            <input class="form-control" type="number" step="0.1" id="f-moisture" oninput="calcNet()"/>
+          </div>
+          <div class="col-4">
+            <label class="form-label">Deduction (kg)</label>
+            <input class="form-control" type="number" step="0.01" id="f-deduction" oninput="calcNet()"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Net Weight (kg)</label>
+            <input class="form-control bg-light" type="number" step="0.01" id="f-net" readonly/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Quality Grade</label>
+            <select class="form-select" id="f-grade">
+              <option value="Grade A">Grade A</option>
+              <option value="Grade B">Grade B</option>
+              <option value="Grade C">Grade C</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+          </div>
+
+          <div class="col-12"><div class="form-section-label mt-2">Payment</div></div>
+          <div class="col-4">
+            <label class="form-label">Price per kg (₱) <span class="req">*</span></label>
+            <input class="form-control" type="number" step="0.01" id="f-price" oninput="calcTotal()"/>
+          </div>
+          <div class="col-4">
+            <label class="form-label">Total Amount (₱)</label>
+            <input class="form-control bg-light" type="number" step="0.01" id="f-total" readonly/>
+          </div>
+          <div class="col-4">
+            <label class="form-label">Amount Paid (₱)</label>
+            <input class="form-control" type="number" step="0.01" id="f-paid" placeholder="0.00"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Payment Method</label>
+            <select class="form-select" id="f-payment">
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="GCash">GCash</option>
+              <option value="Check">Check</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Notes</label>
+            <input class="form-control" type="text" id="f-notes" placeholder="Optional"/>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" onclick="closeModal('modal-add')">Cancel</button>
+        <button class="btn btn-success" id="save-btn" onclick="savePurchase()"><i class="bi bi-check-lg me-1"></i>Save Purchase</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: VIEW DETAIL -->
+<div class="modal fade" id="modal-view" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Purchase Detail</h5>
+        <button type="button" class="btn-close" onclick="closeModal('modal-view')"></button>
+      </div>
+      <div class="modal-body" id="view-body">Loading...</div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" onclick="closeModal('modal-view')">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PAY BALANCE -->
+<div class="modal fade" id="modal-pay" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Record Payment</h5>
+        <button type="button" class="btn-close" onclick="closeModal('modal-pay')"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-12">
+            <div class="p-3 rounded-3 bg-light border mb-2">
+              <div class="d-flex justify-content-between"><span class="text-muted font-mono small">TOTAL</span><span class="fw-bold" id="pay-total">—</span></div>
+              <div class="d-flex justify-content-between mt-1"><span class="text-muted font-mono small">ALREADY PAID</span><span class="fw-bold text-success" id="pay-already">—</span></div>
+              <div class="d-flex justify-content-between mt-1"><span class="text-muted font-mono small">BALANCE</span><span class="fw-bold text-danger" id="pay-balance">—</span></div>
+            </div>
+          </div>
+          <div class="col-8">
+            <label class="form-label">Amount to Pay (₱) <span class="req">*</span></label>
+            <input class="form-control" type="number" step="0.01" id="pay-amount" placeholder="0.00"/>
+          </div>
+          <div class="col-4">
+            <label class="form-label">Method</label>
+            <select class="form-select" id="pay-method">
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="GCash">GCash</option>
+              <option value="Check">Check</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Notes</label>
+            <input class="form-control" type="text" id="pay-notes" placeholder="Optional"/>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" onclick="closeModal('modal-pay')">Cancel</button>
+        <button class="btn btn-success" id="pay-save-btn" onclick="savePayment()"><i class="bi bi-check-lg me-1"></i>Record Payment</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>const API = 'http://localhost:8000/api';
+let purchases   = [];
+let agents      = [];
+let varieties   = [];
+let warehouses  = [];
+let currentPage = 1;
+let totalRecords = 0;
+const PAGE_SIZE  = 20;
+let searchQuery  = '';
+let searchTimer  = null;
+let currentPayPurchaseId = null;
+let editingPurchaseId    = null;
+
+// ─── API HELPER ───
+async function apiFetch(path, opts = {}) {
+  try {
+    const res = await fetch(API + path, { headers: {'Content-Type':'application/json'}, ...opts });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({detail: res.statusText}));
+      throw new Error(err.detail || 'Request failed');
+    }
+    return await res.json();
+  } catch (e) {
+    if (e.message.includes('Failed to fetch') || e.message.includes('NetworkError')) {
+      showToast('❌ Cannot connect to backend. Make sure server is running on port 8000.', 'error');
+    } else {
+      showToast('❌ ' + e.message, 'error');
+    }
+    throw e;
+  }
+}
+
+// ─── TOAST ───
+function showToast(msg,type='success'){
+  const t=document.createElement('div');
+  const err=type==='error';
+  t.style.cssText=`position:fixed;bottom:24px;right:24px;z-index:9999;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.1);animation:fadeUp .3s ease;display:flex;align-items:center;gap:8px;background:${err?'#fef2f2':'#f0fdf4'};color:${err?'#dc2626':'#15803d'};border:1px solid ${err?'#fecaca':'#bbf7d0'}`;
+  t.innerHTML=`<i class="bi ${err?'bi-x-circle-fill':'bi-check-circle-fill'}"></i>${msg}`;
+  document.body.appendChild(t);setTimeout(()=>t.remove(),4000);
+}
+
+// ─── FORMAT ───
+function fmt(n)  { return (n || 0).toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function fmtN(n) { return (n || 0).toLocaleString('en-PH'); }
+function fmtDate(d) { if (!d) return '—'; return new Date(d).toLocaleDateString('en-PH', {month:'short',day:'numeric',year:'numeric'}); }
+
+// ─── LOAD DROPDOWNS ───
+async function loadDropdowns() {
+  const [ags, vars, whs] = await Promise.all([
+    apiFetch('/palay-buying/agents/all'),
+    apiFetch('/palay-buying/varieties/all'),
+    apiFetch('/warehouses/'),
+  ]).catch(() => [[], [], []]);
+
+  agents     = ags;
+  varieties  = vars;
+  warehouses = whs;
+
+  // Populate Add Purchase form selects
+  const agSel = document.getElementById('f-agent');
+  agSel.innerHTML = '<option value="">— Select Agent —</option>';
+  agents.forEach(a => agSel.innerHTML += `<option value="${a.id}">${a.name}</option>`);
+
+  const varSel = document.getElementById('f-variety');
+  varSel.innerHTML = '<option value="">— Select Variety —</option>';
+  varieties.forEach(v => varSel.innerHTML += `<option value="${v.id}">${v.name}</option>`);
+
+  const whSel = document.getElementById('f-warehouse');
+  whSel.innerHTML = '<option value="">— Select Warehouse —</option>';
+  warehouses.forEach(w => whSel.innerHTML += `<option value="${w.id}">${w.name}</option>`);
+
+  // Populate agent filter
+  const agFilter = document.getElementById('filter-agent');
+  agFilter.innerHTML = '<option value="">All Agents</option>';
+  agents.forEach(a => agFilter.innerHTML += `<option value="${a.id}">${a.name}</option>`);
+}
+
+// ─── LOAD STATS ───
+async function loadStats() {
+  try {
+    const s = await apiFetch('/palay-buying/stats/summary');
+    document.getElementById('stat-today-tx').textContent  = s.today.today_transactions || 0;
+    document.getElementById('stat-today-kg').textContent  = fmtN(s.today.today_kg) + ' kg received';
+    document.getElementById('stat-month-tx').textContent  = s.month.month_transactions || 0;
+    document.getElementById('stat-month-kg').textContent  = fmtN(s.month.month_kg) + ' kg total';
+    document.getElementById('stat-month-amt').textContent = '₱' + fmt(s.month.month_amount);
+    document.getElementById('stat-unpaid').textContent    = '₱' + fmt(s.total_unpaid_balance);
+  } catch(e) {}
+}
+
+// ─── LOAD PURCHASES ───
+async function loadPurchases() {
+  document.getElementById('table-body').innerHTML = `
+    <tr><td colspan="12"><div class="empty-state">
+      <div class="bi bi-box-seam d-block text-muted mb-2" style="font-size:2rem" style="animation:spin 1s linear infinite;display:inline-block">⟳</div>
+      <div class="fw-bold text-secondary" style="margin-top:10px">Loading purchases...</div>
+    </div></td></tr>`;
+
+  const params = new URLSearchParams();
+  if (searchQuery) params.append('search', searchQuery);
+  const agent   = document.getElementById('filter-agent').value;
+  const payment = document.getElementById('filter-payment').value;
+  const dfrom   = document.getElementById('filter-date-from').value;
+  const dto     = document.getElementById('filter-date-to').value;
+  if (agent)   params.append('agent_id', agent);
+  if (payment) params.append('payment_status', payment);
+  if (dfrom)   params.append('date_from', dfrom);
+  if (dto)     params.append('date_to', dto);
+  params.append('limit',  PAGE_SIZE);
+  params.append('offset', (currentPage - 1) * PAGE_SIZE);
+
+  try {
+    const result = await apiFetch('/palay-buying/?' + params.toString());
+    purchases    = result.data || [];
+    totalRecords = result.total || 0;
+    renderTable();
+    renderPagination();
+  } catch(e) {
+    document.getElementById('table-body').innerHTML = `
+      <tr><td colspan="12"><div class="empty-state">
+        <div class="bi bi-box-seam d-block text-muted mb-2" style="font-size:2rem">⚠️</div>
+        <div class="fw-bold text-secondary">Could not load purchases</div>
+        <div class="text-muted font-mono small">Make sure the backend is running on port 8000</div>
+      </div></td></tr>`;
+  }
+}
+
+// ─── RENDER TABLE ───
+function renderTable() {
+  const body = document.getElementById('table-body');
+  document.getElementById('tx-count').textContent = totalRecords + ' record' + (totalRecords !== 1 ? 's' : '');
+
+  if (purchases.length === 0) {
+    body.innerHTML = `<tr><td colspan="12"><div class="empty-state">
+      <div class="bi bi-box-seam d-block text-muted mb-2" style="font-size:2rem">🌾</div>
+      <div class="fw-bold text-secondary">No purchases found</div>
+      <div class="text-muted font-mono small">Click "＋ New Purchase" to record your first palay purchase</div>
+    </div></td></tr>`;
+    return;
+  }
+
+  body.innerHTML = purchases.map((p, i) => {
+    const balance    = p.balance || 0;
+    const isPaid     = p.payment_status === 'Paid';
+    const isCancelled = p.status === 'Cancelled';
+    const badgeCls   = isCancelled ? 'erp-badge bg-secondary-subtle' : (isPaid ? 'erp-badge bg-success-subtle' : 'erp-badge bg-danger-subtle');
+    const badgeLabel = isCancelled ? 'Cancelled' : (isPaid ? '✓ Paid' : 'Unpaid');
+
+    return `
+    <tr style="animation-delay:${i * 0.03}s;opacity:${isCancelled ? 0.5 : 1}">
+      <td><span class="purchase-no">${p.purchase_no}</span></td>
+      <td class="mono" style="font-size:11px">${fmtDate(p.purchase_date)}</td>
+      <td>
+        <div style="font-size:13px;font-weight:500">${p.agent_name || '—'}</div>
+        <div style="font-size:10px;color:#adb5bd;font-family:var(--font-mono)">${p.warehouse_name || ''}</div>
+      </td>
+      <td style="font-size:12px;color:#6c757d">${p.variety_name || '—'}</td>
+      <td>
+        <div style="font-size:12px">${p.vehicle_plate || '—'}</div>
+        <div style="font-size:10px;color:#adb5bd;font-family:var(--font-mono)">${p.driver_name || ''}</div>
+      </td>
+      <td class="right mono">${fmtN(p.number_of_sacks)}</td>
+      <td class="right mono">${fmt(p.net_weight_kg)} kg</td>
+      <td class="right mono">₱${fmt(p.price_per_kg)}</td>
+      <td class="right mono" style="font-weight:600">₱${fmt(p.total_amount)}</td>
+      <td class="right mono" style="color:${balance > 0 ? '#dc2626' : '#1e8449'}">
+        ${balance > 0 ? '₱' + fmt(balance) : '✓ Settled'}
+      </td>
+      <td><span class="badge ${badgeCls}">${badgeLabel}</span></td>
+      <td>
+        <div class="row-actions">
+          <button class="action-btn btn-view" title="View Detail" onclick="viewPurchase(${p.id})"><i class="bi bi-eye-fill"></i></button>
+          ${!isPaid && !isCancelled ? `<button class="icon-btn pay" title="Record Payment" onclick="openPayModal(${p.id})">₱</button>` : ''}
+          ${!isCancelled ? `<button class="action-btn btn-edit" title="Edit" onclick="editPurchase(${p.id})"><i class="bi bi-pencil-fill"></i></button>` : ''}
+          ${!isPaid && !isCancelled ? `<button class="action-btn btn-del" title="Cancel Purchase" onclick="cancelPurchase(${p.id}, '${p.purchase_no}')">✕</button>` : ''}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── RENDER PAGINATION ───
+function renderPagination() {
+  const totalPages = Math.ceil(totalRecords / PAGE_SIZE);
+  const start = ((currentPage - 1) * PAGE_SIZE) + 1;
+  const end   = Math.min(currentPage * PAGE_SIZE, totalRecords);
+
+  document.getElementById('page-info').textContent =
+    totalRecords === 0 ? 'No records' : `Showing ${start}–${end} of ${totalRecords}`;
+
+  const container = document.getElementById('page-btns');
+  if (totalPages <= 1) { container.innerHTML = ''; return; }
+
+  let html = `<button class="page-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹</button>`;
+  for (let i = 1; i <= totalPages; i++) {
+    html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+  }
+  html += `<button class="page-btn" onclick="goPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>›</button>`;
+  container.innerHTML = html;
+}
+
+function goPage(p) {
+  const totalPages = Math.ceil(totalRecords / PAGE_SIZE);
+  if (p < 1 || p > totalPages) return;
+  currentPage = p;
+  loadPurchases();
+}
+
+// ─── COMPUTE TOTAL ───
+function syncNetWeight() {
+  const gross = parseFloat(document.getElementById('f-gross').value) || 0;
+  if (!document.getElementById('f-net').value) {
+    document.getElementById('f-net').value = gross.toFixed(2);
+  }
+  computeTotal();
+}
+
+function computeTotal() {
+  const net   = parseFloat(document.getElementById('f-net').value)   || 0;
+  const price = parseFloat(document.getElementById('f-price').value) || 0;
+  const total = net * price;
+  document.getElementById('total-display').textContent = '₱' + fmt(total);
+}
+
+// ─── SAVE PURCHASE ───
+async function savePurchase() {
+  const date      = document.getElementById('f-date').value;
+  const agentId   = document.getElementById('f-agent').value;
+  const plate     = document.getElementById('f-plate').value.trim();
+  const driver    = document.getElementById('f-driver').value.trim();
+  const varietyId = document.getElementById('f-variety').value;
+  const whId      = document.getElementById('f-warehouse').value;
+  const sacks     = parseInt(document.getElementById('f-sacks').value) || 0;
+  const gross     = parseFloat(document.getElementById('f-gross').value) || 0;
+  const net       = parseFloat(document.getElementById('f-net').value) || 0;
+  const price     = parseFloat(document.getElementById('f-price').value) || 0;
+  const notes     = document.getElementById('f-notes').value.trim();
+
+  if (!date)    { showToast('❌ Purchase date is required', 'error'); return; }
+  if (!agentId) { showToast('❌ Agent is required', 'error'); return; }
+  if (!whId)    { showToast('❌ Warehouse destination is required', 'error'); return; }
+  if (sacks < 1){ showToast('❌ Number of sacks must be at least 1', 'error'); return; }
+  if (gross <= 0){ showToast('❌ Gross weight must be greater than 0', 'error'); return; }
+  if (net <= 0)  { showToast('❌ Net weight must be greater than 0', 'error'); return; }
+  if (price <= 0){ showToast('❌ Price per kg must be greater than 0', 'error'); return; }
+  if (net > gross){ showToast('❌ Net weight cannot exceed gross weight', 'error'); return; }
+
+  const btn = document.getElementById('save-btn');
+  btn.innerHTML='<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+  btn.disabled = true;
+
+  try {
+    const body = {
+      purchase_date: date,
+      agent_id: parseInt(agentId),
+      vehicle_plate: plate || null,
+      driver_name: driver || null,
+      variety_id: varietyId ? parseInt(varietyId) : null,
+      warehouse_id: parseInt(whId),
+      number_of_sacks: sacks,
+      gross_weight_kg: gross,
+      net_weight_kg: net,
+      price_per_kg: price,
+      notes: notes || null,
+    };
+
+    if (editingPurchaseId) {
+      await apiFetch('/palay-buying/' + editingPurchaseId, { method: 'PUT', body: JSON.stringify(body) });
+      showToast('✓ Purchase updated successfully');
+    } else {
+      const result = await apiFetch('/palay-buying/', { method: 'POST', body: JSON.stringify(body) });
+      showToast(`✓ Purchase recorded: ${result.purchase_no} — ₱${fmt(result.total_amount)}`);
+    }
+
+    closeModal('modal-add');
+    resetAddForm();
+    await refresh();
+  } catch(e) {
+    // Error shown by apiFetch
+  } finally {
+    btn.textContent = 'Record Purchase';
+    btn.disabled = false;
+  }
+}
+
+function resetAddForm() {
+  editingPurchaseId = null;
+  document.getElementById('modal-add-title').textContent = 'New Palay Purchase';
+  document.getElementById('save-btn').textContent = 'Record Purchase';
+  ['f-date','f-plate','f-driver','f-gross','f-net','f-price','f-sacks','f-notes'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  ['f-agent','f-variety','f-warehouse'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('total-display').textContent = '₱0.00';
+
+  // Set today's date as default
+  document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+}
+
+// ─── VIEW PURCHASE ───
+async function viewPurchase(id) {
+  document.getElementById('view-body').innerHTML = '<div style="text-align:center;padding:30px;color:#adb5bd">Loading...</div>';
+  openModal('view');
+
+  try {
+    const p = await apiFetch('/palay-buying/' + id);
+    document.getElementById('view-title').textContent = p.purchase_no;
+
+    const balance = p.total_amount - p.total_paid;
+    const isPaid  = p.payment_status === 'Paid';
+
+    const rows = [
+      ['Date',              fmtDate(p.purchase_date)],
+      ['Agent / Broker',    p.agent_name],
+      ['Vehicle Plate',     p.vehicle_plate || '—'],
+      ['Driver',            p.driver_name   || '—'],
+      ['Warehouse',         p.warehouse_name],
+      ['Variety',           p.variety_name  || '—'],
+      ['Number of Sacks',   fmtN(p.number_of_sacks)],
+      ['Gross Weight',      fmt(p.gross_weight_kg) + ' kg'],
+      ['Net Weight',        fmt(p.net_weight_kg) + ' kg'],
+      ['Price Per Kg',      '₱' + fmt(p.price_per_kg)],
+      ['Total Amount',      `<span style="font-family:'Syne',sans-serif;font-weight:800;color:#1e8449;font-size:16px">₱${fmt(p.total_amount)}</span>`],
+      ['Total Paid',        `<span style="color:#1e8449">₱${fmt(p.total_paid)}</span>`],
+      ['Balance',           balance > 0 ? `<span style="color:#dc2626">₱${fmt(balance)}</span>` : '<span style="color:#1e8449">✓ Fully Paid</span>'],
+      ['Payment Status',    `<span class="erp-badge bg-${isPaid ? 'paid' : 'unpaid'}">${isPaid ? '✓ Paid' : 'Unpaid'}</span>`],
+      ['Status',            p.status],
+      ['Notes',             p.notes || '—'],
+      ['Recorded By',       p.created_by_name || 'System'],
+    ];
+
+    let html = rows.map(([k, v]) => `
+      <div class="detail-row">
+        <div class="detail-key">${k}</div>
+        <div class="detail-val">${v}</div>
+      </div>`).join('');
+
+    // Payments
+    if (p.payments && p.payments.length > 0) {
+      html += `<div style="margin-top:16px;font-family:var(--font-mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#1e8449;border-bottom:1px solid #e9ecef;padding-bottom:8px;margin-bottom:12px">Payment History</div>`;
+      html += p.payments.map(pay => `
+        <div class="payment-item">
+          <div>
+            <div class="payment-amount">₱${fmt(pay.amount_paid)}</div>
+            <div class="payment-meta">${pay.payment_method} · ${fmtDate(pay.payment_date)} · ${pay.paid_by_name || 'System'}</div>
+          </div>
+          ${pay.reference_no ? `<div style="font-family:var(--font-mono);font-size:10px;color:#adb5bd">${pay.reference_no}</div>` : ''}
+        </div>`).join('');
+    } else {
+      html += `<div style="margin-top:16px;padding:12px;background:#f8f9fa;border-radius:5px;text-align:center;font-family:var(--font-mono);font-size:11px;color:#adb5bd">No payments recorded yet</div>`;
+    }
+
+    document.getElementById('view-body').innerHTML = html;
+
+    // Footer buttons
+    const footer = document.getElementById('view-footer');
+    footer.innerHTML = `<button class="btn btn-ghost" onclick="closeModal('modal-view')">Close</button>`;
+    if (!isPaid && p.status !== 'Cancelled') {
+      footer.innerHTML += `<button class="btn btn-green" onclick="closeModal('modal-view');openPayModal(${p.id})">₱ Record Payment</button>`;
+    }
+
+  } catch(e) {
+    document.getElementById('view-body').innerHTML = '<div style="text-align:center;padding:30px;color:#dc2626">Failed to load purchase details</div>';
+  }
+}
+
+// ─── EDIT PURCHASE ───
+async function editPurchase(id) {
+  try {
+    const p = await apiFetch('/palay-buying/' + id);
+    editingPurchaseId = id;
+    document.getElementById('modal-add-title').textContent = 'Edit Purchase — ' + p.purchase_no;
+    document.getElementById('save-btn').textContent = 'Save Changes';
+    document.getElementById('f-date').value    = p.purchase_date;
+    document.getElementById('f-agent').value   = p.agent_id;
+    document.getElementById('f-plate').value   = p.vehicle_plate || '';
+    document.getElementById('f-driver').value  = p.driver_name   || '';
+    document.getElementById('f-variety').value = p.variety_id    || '';
+    document.getElementById('f-warehouse').value = p.warehouse_id;
+    document.getElementById('f-sacks').value   = p.number_of_sacks;
+    document.getElementById('f-gross').value   = p.gross_weight_kg;
+    document.getElementById('f-net').value     = p.net_weight_kg;
+    document.getElementById('f-price').value   = p.price_per_kg;
+    document.getElementById('f-notes').value   = p.notes || '';
+    computeTotal();
+    openModal('add');
+  } catch(e) {}
+}
+
+// ─── CANCEL PURCHASE ───
+async function cancelPurchase(id, no) {
+  if (!confirm(`Cancel purchase ${no}?\n\nThis cannot be undone.`)) return;
+  try {
+    await apiFetch('/palay-buying/' + id, { method: 'DELETE' });
+    showToast(`✓ Purchase ${no} cancelled`);
+    await refresh();
+  } catch(e) {}
+}
+
+// ─── PAYMENT MODAL ───
+async function openPayModal(id) {
+  currentPayPurchaseId = id;
+  const p = purchases.find(x => x.id === id) || await apiFetch('/palay-buying/' + id);
+  const balance = (p.total_amount || 0) - (p.total_paid || 0);
+  document.getElementById('pay-title').textContent        = 'Pay — ' + p.purchase_no;
+  document.getElementById('pay-balance-display').textContent = '₱' + fmt(balance);
+  document.getElementById('pay-balance-info').textContent = `Total: ₱${fmt(p.total_amount)} · Paid: ₱${fmt(p.total_paid || 0)}`;
+  document.getElementById('pay-amount').value = fmt(balance).replace(/,/g,'');
+  document.getElementById('pay-date').value   = new Date().toISOString().split('T')[0];
+  document.getElementById('pay-ref').value    = '';
+  document.getElementById('pay-notes').value  = '';
+  openModal('pay');
+}
+
+async function recordPayment() {
+  const date   = document.getElementById('pay-date').value;
+  const amount = parseFloat(document.getElementById('pay-amount').value) || 0;
+  const method = document.getElementById('pay-method').value;
+  const ref    = document.getElementById('pay-ref').value.trim();
+  const notes  = document.getElementById('pay-notes').value.trim();
+
+  if (!date)      { showToast('❌ Payment date is required', 'error'); return; }
+  if (amount <= 0){ showToast('❌ Amount must be greater than 0', 'error'); return; }
+
+  const btn = document.getElementById('pay-btn');
+  btn.innerHTML='<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+  btn.disabled = true;
+
+  try {
+    const result = await apiFetch('/palay-buying/payments/', {
+      method: 'POST',
+      body: JSON.stringify({
+        purchase_id:   currentPayPurchaseId,
+        payment_date:  date,
+        amount_paid:   amount,
+        payment_method: method,
+        reference_no:  ref   || null,
+        notes:         notes || null,
+      })
+    });
+    showToast(`✓ Payment of ₱${fmt(amount)} recorded. ${result.payment_status === 'Paid' ? 'Purchase fully paid!' : 'Balance: ₱' + fmt(result.balance)}`);
+    closeModal('modal-pay');
+    await refresh();
+  } catch(e) {
+    // Error shown by apiFetch
+  } finally {
+    btn.textContent = '✓ Record Payment';
+    btn.disabled = false;
+  }
+}
+
+// ─── AGENTS MODAL ───
+async function loadAgentsList() {
+  const list = document.getElementById('agents-list');
+  list.innerHTML = '<div style="text-align:center;padding:10px;color:#adb5bd;font-family:\'DM Mono\',monospace;font-size:11px">Loading...</div>';
+  try {
+    agents = await apiFetch('/palay-buying/agents/all');
+    if (agents.length === 0) {
+      list.innerHTML = '<div style="text-align:center;padding:16px;color:#adb5bd;font-family:\'DM Mono\',monospace;font-size:11px">No agents yet</div>';
+      return;
+    }
+    list.innerHTML = agents.map(a => `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#f8f9fa;border:1px solid #e9ecef;border-radius:5px;margin-bottom:6px">
+        <div>
+          <div style="font-size:13px;font-weight:500">${a.name}</div>
+          <div style="font-family:var(--font-mono);font-size:10px;color:#adb5bd">${a.contact_number || ''} ${a.address ? '· ' + a.address : ''} · ${a.total_purchases} purchases</div>
+        </div>
+      </div>`).join('');
+  } catch(e) {
+    list.innerHTML = '<div style="text-align:center;padding:10px;color:#dc2626;font-family:\'DM Mono\',monospace;font-size:11px">Failed to load</div>';
+  }
+}
+
+async function saveAgent() {
+  const name    = document.getElementById('ag-name').value.trim();
+  const contact = document.getElementById('ag-contact').value.trim();
+  const address = document.getElementById('ag-address').value.trim();
+  if (!name) { showToast('❌ Agent name is required', 'error'); return; }
+  try {
+    await apiFetch('/palay-buying/agents/', {
+      method: 'POST',
+      body: JSON.stringify({ name, contact_number: contact || null, address: address || null })
+    });
+    showToast('✓ Agent added: ' + name);
+    document.getElementById('ag-name').value    = '';
+    document.getElementById('ag-contact').value = '';
+    document.getElementById('ag-address').value = '';
+    await loadAgentsList();
+    await loadDropdowns();
+  } catch(e) {}
+}
+
+// ─── FILTERS ───
+function debounceSearch(val) {
+  clearTimeout(searchTimer);
+  searchQuery = val;
+  searchTimer = setTimeout(() => { currentPage = 1; loadPurchases(); }, 350);
+}
+
+function applyFilters() {
+  currentPage = 1;
+  loadPurchases();
+}
+
+function clearFilters() {
+  document.getElementById('filter-agent').value    = '';
+  document.getElementById('filter-payment').value  = '';
+  document.getElementById('filter-date-from').value = '';
+  document.getElementById('filter-date-to').value  = '';
+  searchQuery = '';
+  document.querySelector('.search-input').value = '';
+  currentPage = 1;
+  loadPurchases();
+}
+
+// ─── MODALS ───
+function openModal(id){
+  const el=document.getElementById('modal-'+id);
+  if(!el)return;
+  const m=bootstrap.Modal.getOrCreateInstance(el);
+  m.show();
+}
+function closeModal(id){
+  const el=document.getElementById(id)||document.getElementById('modal-'+id);
+  if(!el)return;
+  const m=bootstrap.Modal.getInstance(el);
+  if(m)m.hide();
+}
+
+// ─── INIT ───
+(async function init() {
+  await loadDropdowns();
+  await refresh();
+})();</script>
+</body>
+</html>
